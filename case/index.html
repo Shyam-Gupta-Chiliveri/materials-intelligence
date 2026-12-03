@@ -21,7 +21,12 @@
     }
     * { box-sizing: border-box; }
     html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: "IBM Plex Sans", sans-serif; }
-    .material-symbols-outlined { font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 20; font-size: 1.15rem; vertical-align: -3px; }
+    .material-symbols-outlined {
+      font-family: "Material Symbols Outlined";
+      font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 20;
+      font-size: 1.15rem; line-height: 1; vertical-align: -3px;
+      display: inline-block; width: 1.15rem; overflow: hidden; white-space: nowrap;
+    }
     .app { display: flex; min-height: 100vh; }
     .side {
       width: 21rem; flex: none; background: var(--sidebar);
@@ -104,8 +109,29 @@
       border: 1.5px solid var(--primary); border-radius: 10px; padding: .75rem 1.1rem;
       color: var(--link); font-weight: 600; font-size: .9rem; margin: .5rem 0 .8rem;
     }
-    .kg { margin: .2rem 0 .8rem; }
-    .kg .cap { color: var(--muted); font-size: .84rem; margin: 0 0 .35rem; }
+    .kg { margin: .35rem 0 .9rem; }
+    .kg .cap { color: var(--muted); font-size: .84rem; margin: .85rem 0 .35rem; }
+    .kg-chart { overflow: auto; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: .4rem; }
+    .kg-svg { display: block; width: 100%; height: auto; border-radius: 18px; margin: 0 0 .4rem; }
+    .twin-card, .fracture-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      padding: .85rem 1rem; margin: .35rem 0 .8rem;
+    }
+    .twin-card h3, .fracture-card h3 { margin: 0 0 .35rem; font-size: 1rem; }
+    .twin-card p, .fracture-card p { margin: 0 0 .55rem; line-height: 1.5; }
+    .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem .8rem; margin: 0; }
+    .metrics div { font-size: .88rem; }
+    .metrics b { display: block; font-size: .75rem; color: var(--muted); font-weight: 600; }
+    .vision-cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .7rem; margin: .4rem 0 .8rem; }
+    .vision-cols h3 { margin: 0 0 .35rem; font-size: .95rem; }
+    .vision-cols img { width: 100%; border-radius: 6px; background: #111; display: block; }
+    .result-ductile { background: #d4edda; padding: .8rem; border-radius: 10px; border-left: 6px solid #28a745; }
+    .result-brittle { background: #f8d7da; padding: .8rem; border-radius: 10px; border-left: 6px solid #dc3545; }
+    .result-ductile h3, .result-brittle h3 { margin: 0 0 .25rem; font-size: 1rem; }
+    .result-ductile p, .result-brittle p { margin: 0; }
+    .bar { margin: .35rem 0 .55rem; font-size: .88rem; }
+    .track { height: .5rem; background: #eceae4; border-radius: 999px; overflow: hidden; }
+    .track span { display: block; height: 100%; background: var(--primary); }
     .edge {
       font-size: .9rem; padding: .4rem 0; border-bottom: 1px solid var(--border);
     }
@@ -188,9 +214,14 @@
       </div>
     </div>
   </div>
+  <script src="../sem/ort/ort.min.js"></script>
+  <script src="../sem/ort/UTIF.js"></script>
+  <script src="../sem/classify.js"></script>
   <script src="motor.js"></script>
   <script src="graph.js"></script>
+  <script src="draw.js"></script>
   <script src="../rag/passages.js"></script>
+  <script src="mermaid.min.js"></script>
   <script src="desk.js"></script>
 </body>
 </html>

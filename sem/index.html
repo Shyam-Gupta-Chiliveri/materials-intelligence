@@ -128,6 +128,7 @@
           <button type="button" id="demo-ductile">🟢 Demo: Ductile sample</button>
           <button type="button" id="demo-brittle">🔴 Demo: Brittle sample</button>
         </div>
+        <p class="info" id="status" hidden></p>
         <p class="err" id="err" hidden></p>
         <div class="cols" id="cols" hidden>
           <div>
@@ -148,31 +149,22 @@
       </div>
     </main>
   </div>
+  <script src="ort/ort.min.js"></script>
+  <script src="ort/UTIF.js"></script>
+  <script src="classify.js"></script>
   <script>
-    const KNOWN = {
-      "8402869be66526b795c2708fb37b15c372e5f6cb15986c991edd5bfc3e0cfd3f": "Dimples_with_Ductility",
-      "1ca81d9e8f886f1a85e736d0472a030a87cdc331d26c631d438f28a8acb6e556": "Cleavages_with_Brittleness"
-    };
-    const DEMOS = {
-      ductile: "Dimples_with_Ductility",
-      brittle: "Cleavages_with_Brittleness"
-    };
     const cols = document.getElementById("cols");
     const err = document.getElementById("err");
     const hint = document.getElementById("hint");
     const demos = document.getElementById("demos");
+    const status = document.getElementById("status");
 
-    function sha256(buffer) {
-      return crypto.subtle.digest("SHA-256", buffer).then((digest) =>
-        [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("")
-      );
-    }
-
-    function show(record, originalSrc, overlaySrc) {
+    function show(record) {
       err.hidden = true;
+      status.hidden = true;
       cols.hidden = false;
-      document.getElementById("original").src = originalSrc;
-      document.getElementById("overlay").src = overlaySrc;
+      document.getElementById("original").src = record.originalUrl;
+      document.getElementById("overlay").src = record.overlayUrl;
       document.getElementById("caption").textContent = record.file;
       const ductile = record.label.indexOf("Ductile") === 0;
       const icon = ductile ? "🟢" : "🔴";
@@ -194,13 +186,9 @@
 
     function fail(message) {
       cols.hidden = true;
+      status.hidden = true;
       err.hidden = false;
       err.textContent = message;
-    }
-
-    async function showStem(stem) {
-      const record = await fetch(`unet/${stem}.json`).then((r) => r.json());
-      show(record, `unet/${stem}-original.png`, `unet/${stem}-overlay.png`);
     }
 
     document.getElementById("browse").addEventListener("click", () => document.getElementById("file").click());
@@ -215,24 +203,32 @@
       if (file) classifyUpload(file);
     });
     document.getElementById("demo-ductile").addEventListener("click", () => {
-      hint.hidden = false;
-      showStem(DEMOS.ductile);
+      classifyUrl("dimples.png", "Dimples_with_Ductility.png");
     });
     document.getElementById("demo-brittle").addEventListener("click", () => {
-      hint.hidden = false;
-      showStem(DEMOS.brittle);
+      classifyUrl("cleavage.jpg", "Cleavages_with_Brittleness.jpg");
     });
+
+    async function classifyUrl(url, name) {
+      const blob = await fetch(url).then((response) => response.blob());
+      await classifyUpload(new File([blob], name, { type: blob.type || "image/jpeg" }));
+    }
 
     async function classifyUpload(file) {
       demos.hidden = true;
       hint.hidden = true;
-      const hash = await sha256(await file.arrayBuffer());
-      const stem = KNOWN[hash];
-      if (!stem) {
-        fail("The U-Net did not run on this file. The Frankfurt microscope host did not answer, and this page only has the U-Net result for the two reference fracture photos. No ductile or brittle percentage is shown for a different photo.");
-        return;
+      err.hidden = true;
+      status.hidden = false;
+      status.textContent = "Loading SEM classifier model…";
+      try {
+        const record = await SEM.classifyFile(file, (message) => {
+          status.hidden = false;
+          status.textContent = message;
+        });
+        show(record);
+      } catch (error) {
+        fail("Could not process image: " + (error && error.message ? error.message : error));
       }
-      showStem(stem);
     }
   </script>
 </body>

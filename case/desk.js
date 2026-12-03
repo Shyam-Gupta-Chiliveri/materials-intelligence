@@ -141,6 +141,12 @@ function queryGraph(query) {
   const aliases = Object.entries(GRAPH.aliases).sort((a, b) => b[0].length - a[0].length);
   const entities = [];
   for (const [alias, node] of aliases) if (q.includes(alias) && !entities.includes(node)) entities.push(node);
+  const nodes = new Set();
+  for (const [src, , dst] of GRAPH.triples) { nodes.add(src); nodes.add(dst); }
+  for (const node of nodes) {
+    const token = node.replaceAll("_", " ").toLowerCase();
+    if (q.includes(token) && !entities.includes(node)) entities.push(node);
+  }
   if (!entities.length) entities.push("4Cr13_axle");
   if (["procedure", "ductile material", "heat treatment", "process", "make", "produce"].some((kw) => q.includes(kw))) {
     for (const hub of ["heat_treatment", "sample_prep"]) if (!entities.includes(hub)) entities.push(hub);
@@ -149,23 +155,33 @@ function queryGraph(query) {
     if (!entities.includes("sample_prep")) entities.push("sample_prep");
   }
   const mentioned = new Set(entities);
+  const workflow = new Set(["followed_by", "first_step"]);
+  const optional = new Set(["carries", "has_part", "instance_of", "loads"]);
+  const vision = new Set(["shows", "indicates"]);
+  const semAsked = ["SEM_image", "dimples", "cleavages", "sample_prep"].some((node) => mentioned.has(node));
   const seen = new Set();
-  const edges = [];
+  const primary = [];
+  const wf = [];
+  const secondary = [];
+  const extra = [];
   for (const entity of entities) {
     for (const [src, rel, dst, note] of GRAPH.triples) {
       if (src !== entity && dst !== entity && rel !== entity) continue;
       const key = `${src}|${rel}|${dst}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      edges.push({ from: src, relation: rel, to: dst, note, primary: mentioned.has(src) && mentioned.has(dst) });
+      const edge = { from: src, relation: rel, to: dst, note };
+      if (mentioned.has(src) && mentioned.has(dst)) primary.push(edge);
+      else if (workflow.has(rel)) wf.push(edge);
+      else if (optional.has(rel) || (vision.has(rel) && !semAsked)) extra.push(edge);
+      else secondary.push(edge);
     }
   }
-  edges.sort((a, b) => Number(b.primary) - Number(a.primary));
   return {
     ok: true,
     query,
     entities,
-    edges: edges.slice(0, 12).map(({ from, relation, to, note }) => ({ from, relation, to, note })),
+    edges: primary.concat(wf, secondary, extra).slice(0, 12),
     note: "Local semantic digital-twin graph (axle, motor, ISO). Not a live plant historian.",
   };
 }
@@ -174,38 +190,28 @@ function labelNode(node) {
   return String(node).replaceAll("_", " ");
 }
 
-const SEM_KNOWN = {
-  "8402869be66526b795c2708fb37b15c372e5f6cb15986c991edd5bfc3e0cfd3f": "Dimples_with_Ductility",
-  "1ca81d9e8f886f1a85e736d0472a030a87cdc331d26c631d438f28a8acb6e556": "Cleavages_with_Brittleness",
-};
-
-async function sha256(buffer) {
-  const digest = await crypto.subtle.digest("SHA-256", buffer);
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-async function classifySem(file) {
+async function classifySem(file, onStatus) {
   if (!file) return { ok: false, message: "No SEM image is attached." };
-  const hash = await sha256(await file.arrayBuffer());
-  const stem = SEM_KNOWN[hash];
-  if (!stem) {
+  try {
+    const record = await SEM.classifyFile(file, onStatus);
     return {
-      ok: false,
-      message: "The U-Net did not run on this upload. The Frankfurt microscope host did not answer, and this desk does not invent a ductile or brittle percentage.",
+      ok: true,
+      label: record.label,
+      ductile_pct: record.ductile_pct,
+      brittle_pct: record.brittle_pct,
+      confidence_pct: record.confidence_pct,
+      file: file.name,
+      model: record.model,
+      architecture: record.architecture,
+      device: record.device,
+      image_size: record.image_size,
+      previewUrl: record.previewUrl,
+      originalUrl: record.originalUrl,
+      overlayUrl: record.overlayUrl,
     };
+  } catch (error) {
+    return { ok: false, message: "Could not process image: " + (error && error.message ? error.message : error) };
   }
-  const record = await fetch(`../sem/unet/${stem}.json`).then((r) => r.json());
-  return {
-    ok: true,
-    label: record.label,
-    ductile_pct: record.ductile_pct,
-    brittle_pct: record.brittle_pct,
-    confidence_pct: record.confidence_pct,
-    file: record.file,
-    model: record.model,
-    architecture: record.architecture,
-    device: record.device,
-  };
 }
 
 function critic(question, axle, sem) {
@@ -276,6 +282,10 @@ async function run(question) {
   let axle = null;
   let sem = null;
   let motor = null;
+  messages.push({ role: "user", content: question });
+  const pending = { role: "assistant", pending: true, content: "<p>Searching textbooks…</p>", trace: [] };
+  messages.push(pending);
+  render();
 
   const stdQuery = plan.hv != null ? `${question} Vickers hardness HV10 ISO 6507` : question;
   trace.push({ agent: "standards", name: "search_iso_standards", result: searchStandards(stdQuery) });
@@ -287,8 +297,15 @@ async function run(question) {
     trace.push({ agent: "fracture", name: "predict_axle_fracture", result: axle });
   }
   if (plan.agents.includes("vision")) {
-    sem = await classifySem(semFile);
-    trace.push({ agent: "vision", name: "classify_sem_image", result: sem });
+    sem = await classifySem(semFile, (message) => {
+      pending.content = `<p>${esc(message)}</p>`;
+      render();
+    });
+    const traced = { ...sem };
+    delete traced.previewUrl;
+    delete traced.originalUrl;
+    delete traced.overlayUrl;
+    trace.push({ agent: "vision", name: "classify_sem_image", result: traced });
   }
   if (plan.agents.includes("twin")) {
     const row = MOTOR.find((item) => item.profile_id === plan.prof) || null;
@@ -299,9 +316,58 @@ async function run(question) {
   if (plan.agents.includes("critic") && conflict) trace.push({ agent: "critic", name: "detect_conflict", result: conflict });
 
   const answer = compose(question, trace, axle, sem, motor, conflict);
-  messages.push({ role: "user", content: question });
-  messages.push({ role: "assistant", content: answer, trace, conflict, edges: graph.edges });
+  messages.pop();
+  messages.push({
+    role: "assistant",
+    content: answer,
+    trace,
+    conflict,
+    edges: graph.edges,
+    axle,
+    sem: sem && sem.ok ? sem : null,
+    motor: motor && motor.ok && motor.profile_id != null ? motor : null,
+  });
   render();
+}
+
+function num(value) {
+  return Number(value).toFixed(2);
+}
+
+function fractureCard(axle) {
+  if (!axle || !axle.ok) return "";
+  return `<div class="fracture-card"><h3>Axle fracture · hardness-only desk model</h3>` +
+    `<p>Mean HV10 ${esc(axle.mean_hv10)}. Ductile ${axle.ductile_pct.toFixed(1)}%. Brittle ${axle.brittle_pct.toFixed(1)}%. ${esc(axle.label)}. Brittleness is 100 minus ductility. The notebook model needs bending force and is not this score.</p>` +
+    `<div class="bar"><div>Ductile ${axle.ductile_pct.toFixed(1)}%</div><div class="track"><span style="width:${axle.ductile_pct}%"></span></div></div>` +
+    `<div class="bar"><div>Brittle ${axle.brittle_pct.toFixed(1)}%</div><div class="track"><span style="width:${axle.brittle_pct}%"></span></div></div></div>`;
+}
+
+function motorCard(motor) {
+  if (!motor || motor.profile_id == null) return "";
+  return `<div class="twin-card"><h3>Digital twin · motor session ${esc(motor.profile_id)}</h3>` +
+    `<p>${esc(motor.interpretation)}</p>` +
+    `<div class="metrics">` +
+    `<div><b>Winding mean / max</b>${num(motor.winding_mean_c)} / ${num(motor.winding_max_c)} °C</div>` +
+    `<div><b>Torque mean / max</b>${num(motor.torque_mean_nm)} / ${num(motor.torque_max_nm)} Nm</div>` +
+    `<div><b>Thermal risk</b>${num(motor.thermal_risk)}</div>` +
+    `<div><b>Shaft load risk</b>${num(motor.shaft_load_risk)}</div>` +
+    `<div><b>Coolant</b>${num(motor.coolant_mean_c)} °C</div>` +
+    `<div><b>Ambient</b>${num(motor.ambient_mean_c)} °C</div>` +
+    `</div></div>`;
+}
+
+function visionCard(sem) {
+  if (!sem || !sem.ok || !sem.overlayUrl) return "";
+  const ductile = sem.label.indexOf("Ductile") === 0;
+  return `<div class="vision-cols">` +
+    `<div><h3>Original</h3><img alt="${esc(sem.file)}" src="${sem.originalUrl}"><p class="caption">${esc(sem.file)}</p></div>` +
+    `<div><h3>Segmentation</h3><img alt="U-Net segmentation overlay" src="${sem.overlayUrl}"><p class="caption">Ductile · Brittle</p></div>` +
+    `<div><h3>MICROSCOPE</h3><div class="${ductile ? "result-ductile" : "result-brittle"}">` +
+    `<h3>${ductile ? "Ductile (Dimples)" : "Brittle (Cleavages)"}</h3>` +
+    `<p><b>Confidence:</b> ${Number(sem.confidence_pct).toFixed(1)}%</p></div>` +
+    `<div class="bar"><div>Ductile ${Number(sem.ductile_pct).toFixed(1)}%</div><div class="track"><span style="width:${sem.ductile_pct}%"></span></div></div>` +
+    `<div class="bar"><div>Brittle ${Number(sem.brittle_pct).toFixed(1)}%</div><div class="track"><span style="width:${sem.brittle_pct}%"></span></div></div>` +
+    `</div></div>`;
 }
 
 function render() {
@@ -312,25 +378,49 @@ function render() {
       html.push(`<div class="msg"><div class="avatar"><span class="material-symbols-outlined">person</span></div><div class="bubble">${esc(msg.content)}</div></div>`);
       continue;
     }
+    if (msg.pending) {
+      html.push(`<div class="msg"><div class="avatar">⚗️</div><div class="bubble"><div class="answer-card">${msg.content}</div></div></div>`);
+      continue;
+    }
     const n = msg.trace.length;
     const steps = msg.trace.map((step) => {
       const icon = ICONS[step.name] || "build";
       const slim = { ...step.result };
       delete slim.edges;
-      return `<details class="step"><summary><span class="material-symbols-outlined">${icon}</span> ${esc(step.agent)} · ${esc(step.name)}</summary><pre class="json">${esc(JSON.stringify(slim, null, 2))}</pre></details>`;
+      const who = step.name === "classify_sem_image" ? "MICROSCOPE vision" : step.agent;
+      const iconHtml = step.name === "classify_sem_image"
+        ? `<span class="tool-emoji" aria-hidden="true">🔬</span>`
+        : `<span class="material-symbols-outlined">${icon}</span>`;
+      return `<details class="step"><summary>${iconHtml} ${esc(who)} · ${esc(step.name)}</summary><pre class="json">${esc(JSON.stringify(slim, null, 2))}</pre></details>`;
     }).join("");
-    const edges = (msg.edges || []).map((edge) => `<div class="edge"><strong>${esc(labelNode(edge.from))}</strong> ${esc(edge.relation.replaceAll("_", " "))} <strong>${esc(labelNode(edge.to))}</strong><br>${esc(edge.note)}</div>`).join("");
+    const draw = window.KGDraw;
+    const edges = msg.edges || [];
+    const mermaid = draw ? draw.edgesToMermaid(edges) : "";
+    const svg = draw ? draw.edgesToSvg(edges) : "";
+    const graph = edges.length
+      ? `<div class="kg"><p class="cap"><span class="material-symbols-outlined">hub</span> Knowledge graph</p><pre class="mermaid kg-chart">${mermaid.replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</pre><p class="cap"><span class="material-symbols-outlined">device_hub</span> Digital twin map</p>${svg}</div>`
+      : "";
     const conflict = msg.conflict && msg.conflict.conflict ? `<div class="conflict-box">⚠️ CONFLICT — ${esc(msg.conflict.message)}</div>` : "";
     html.push(
       `<div class="msg"><div class="avatar">⚗️</div><div class="bubble">` +
-      `<details class="status" open><summary><span class="material-symbols-outlined">check</span> Done · ${n} tool call${n === 1 ? "" : "s"}</summary>${steps}</details>` +
-      `<div class="kg"><p class="cap"><span class="material-symbols-outlined">hub</span> Knowledge graph</p>${edges}</div>` +
+      `<details class="status"><summary><span class="material-symbols-outlined">check</span> Done · ${n} tool call${n === 1 ? "" : "s"}</summary>${steps}</details>` +
+      graph +
+      fractureCard(msg.axle) +
+      motorCard(msg.motor) +
+      visionCard(msg.sem) +
       conflict +
       `<div class="answer-card">${msg.content}</div>` +
       `</div></div>`
     );
   }
   $("out").innerHTML = html.join("");
+  if (window.mermaid) {
+    const nodes = document.querySelectorAll("#out .mermaid");
+    if (nodes.length) {
+      mermaid.initialize({ startOnLoad: false, securityLevel: "loose", theme: "base" });
+      mermaid.run({ nodes }).catch(() => {});
+    }
+  }
   const hist = messages.map((msg) => {
     const role = msg.role === "user" ? '<span class="hist-role-u">You</span>' : '<span class="hist-role-a">Agent</span>';
     const preview = esc(String(msg.role === "user" ? msg.content : "Answer").slice(0, 110));
@@ -366,15 +456,28 @@ $("question").addEventListener("input", () => {
   $("send").disabled = !$("question").value.trim() && !semFile;
 });
 
-function attach(file) {
+async function attach(file) {
   semFile = file || null;
   const img = $("sempreview");
   const ready = $("semready");
-  if (!file) { img.hidden = true; ready.hidden = true; return; }
-  img.src = URL.createObjectURL(file);
-  img.alt = file.name;
-  img.hidden = false;
+  if (!file) {
+    img.hidden = true;
+    img.removeAttribute("src");
+    ready.hidden = true;
+    ready.textContent = "Ready to classify";
+    return;
+  }
   ready.hidden = false;
+  ready.textContent = "Reading image…";
+  try {
+    img.src = await SEM.previewFile(file);
+    img.alt = file.name;
+    img.hidden = false;
+    ready.textContent = "Ready to classify";
+  } catch (error) {
+    img.hidden = true;
+    ready.textContent = "Could not read this image";
+  }
   $("send").disabled = !$("question").value.trim() && !semFile;
 }
 
