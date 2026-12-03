@@ -1,89 +1,86 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Standards desk — ISO/DIN</title>
-  <style>
-    :root { --bg:#f7f6f3; --ink:#1b1b1b; --muted:#666; --line:#e5e2db; --card:#fff; --accent:#1f4e79; }
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); }
-    header { display: flex; justify-content: space-between; padding: 18px 6vw; background: #1f4e79; color: white; }
-    header a { color: white; text-decoration: none; letter-spacing: .14em; font-size: 12px; }
-    main { max-width: 860px; margin: 0 auto; padding: 28px 6vw 72px; }
-    h1 { font-weight: 550; font-size: 34px; margin: 0 0 8px; }
-    .lead { color: var(--muted); line-height: 1.5; }
-    form { display: flex; gap: 8px; margin: 18px 0; }
-    input, button { font: inherit; }
-    input { flex: 1; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
-    button { border: 0; background: #1f4e79; color: white; border-radius: 12px; padding: 0 16px; cursor: pointer; }
-    .samples { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
-    .samples button { background: white; color: #1f4e79; border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; }
-    article { background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--accent); border-radius: 12px; padding: 14px 16px; margin: 10px 0; }
-    .src { font-size: 13px; color: var(--accent); margin-bottom: 6px; }
-    .answer { background: #f0f6fb; border-radius: 12px; padding: 14px 16px; line-height: 1.55; }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Standards desk</title>
+  <script>
+    (function () {
+      var theme = localStorage.getItem("standards-theme");
+      if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+      var lang = localStorage.getItem("standards-lang");
+      if (lang === "de" || lang === "en") document.documentElement.lang = lang;
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
 </head>
 <body>
-  <header>
-    <a href="../">MATERIALS INTELLIGENCE</a>
-    <span>STANDARDS DESK</span>
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <div>
+        <p class="eyebrow" data-i18n="eyebrow">Materials laboratory</p>
+        <p class="name" data-i18n="name">Standards desk</p>
+      </div>
+    </div>
+    <div class="top-tools">
+      <div class="seg" role="group" data-i18n-aria="themeLabel" aria-label="Appearance">
+        <button type="button" id="theme-light" class="seg-btn" data-i18n="themeLight" aria-pressed="true">Light</button>
+        <button type="button" id="theme-dark" class="seg-btn" data-i18n="themeDark" aria-pressed="false">Dark</button>
+      </div>
+      <div class="seg" role="group" data-i18n-aria="langLabel" aria-label="Language">
+        <button type="button" class="seg-btn" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" class="seg-btn" data-lang="de" aria-pressed="false">DE</button>
+      </div>
+    </div>
   </header>
+
   <main>
-    <h1>Standards desk</h1>
-    <p class="lead">Search the textbook pages on hardness, grain size, sample preparation and fracture. The passages are the indexed ISO/DIN and metallography notes. The page quotes them. It does not call a language model.</p>
-    <form id="search">
-      <input id="q" placeholder="How is grain size measured according to ISO 643?" />
-      <button type="submit">Search</button>
+    <p class="kicker" data-i18n="kicker">ISO / DIN · metallography · hardness</p>
+    <h1 data-i18n="title">Ask the laboratory standards</h1>
+    <p class="lede" data-i18n="lede">Questions about ISO and DIN standards, metallographic preparation, hardness testing, and material properties. The answer is drawn from the textbook pages in this desk.</p>
+
+    <form id="ask" class="ask">
+      <label for="question" data-i18n="question">Your question</label>
+      <textarea id="question" name="question" rows="3" data-i18n-placeholder="placeholder" placeholder="What is the Vickers hardness test procedure?" required></textarea>
+      <div class="row">
+        <p class="library" id="library" data-i18n="library">The whole library is searched.</p>
+        <button type="submit" id="search" data-i18n="search">Search</button>
+      </div>
     </form>
-    <div class="samples" id="samples"></div>
-    <div id="out"></div>
+
+    <section class="samples" data-i18n-aria="samplesLabel" aria-label="Sample questions">
+      <h2 data-i18n="samples">Sample questions</h2>
+      <div id="samples"></div>
+    </section>
+
+    <p id="status" class="status" role="status" hidden></p>
+
+    <article id="result" class="result" hidden>
+      <p class="sheet-kicker" data-i18n="note">Laboratory note</p>
+      <p id="asked" class="sheet-q"></p>
+      <h2 data-i18n="answer">Answer</h2>
+      <div id="answer" class="answer"></div>
+      <h2 data-i18n="sourcesHead">Sources</h2>
+      <p class="searched" id="searched"></p>
+      <ol id="sources"></ol>
+      <div class="figures">
+        <div><span data-i18n="time">Response time</span><strong id="seconds">—</strong></div>
+        <div><span data-i18n="used">Sources used</span><strong id="count">—</strong></div>
+        <div><span data-i18n="length">Answer length</span><strong id="words">—</strong></div>
+      </div>
+    </article>
   </main>
+
+  <footer>
+    <p data-i18n="foot">Local FAISS index · LangChain · Groq. The textbook pages stay on this desk. This is a study aid, not a controlled copy of the standard.</p>
+  </footer>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
   <script src="passages.js"></script>
-  <script>
-    const samples = [
-      "What are the differences between Brinell and Vickers hardness testing?",
-      "How is grain size measured according to ISO 643?",
-      "How do I prepare a metallographic sample?",
-      "What is austenitic grain size?",
-      "Explain SEM imaging of a fracture surface",
-    ]
-    const box = document.getElementById("samples")
-    box.innerHTML = samples.map((q) => `<button type="button">${q}</button>`).join("")
-    box.addEventListener("click", (event) => {
-      if (event.target.tagName !== "BUTTON") return
-      document.getElementById("q").value = event.target.textContent
-      ask(event.target.textContent)
-    })
-    const STOP = new Set("a an and are as at be by for from how in is it of on or that the this to was what when where which with do does can".split(" "))
-    function words(text) {
-      return (String(text).toLowerCase().match(/[a-z0-9]{3,}/g) || []).filter((word) => !STOP.has(word))
-    }
-    function ask(question) {
-      const query = words(question)
-      const scored = PASSAGES.map((row, index) => {
-        const bag = words(`${row.source} ${row.text}`)
-        let score = 0
-        for (const word of query) if (bag.includes(word)) score += 1
-        if (/iso\s*643/i.test(question) && /643/.test(row.text)) score += 3
-        if (/vickers|brinell|hv10|hardness/i.test(question) && /hardness|vickers|brinell/i.test(row.text)) score += 2
-        if (/grain/i.test(question) && /grain/i.test(row.text)) score += 2
-        if (/prep|grind|polish|etch|metallograph/i.test(question) && /grind|polish|etch|mount/i.test(row.text)) score += 2
-        return { row, score, index }
-      }).filter((item) => item.score > 0).sort((a, b) => b.score - a.score || a.index - b.index).slice(0, 5)
-      const out = document.getElementById("out")
-      if (!scored.length) {
-        out.innerHTML = "<p>No matching textbook page. Try hardness, grain size, or sample preparation.</p>"
-        return
-      }
-      const top = scored[0].row
-      out.innerHTML = `<div class="answer"><strong>From the indexed pages.</strong> ${top.text}</div>` +
-        scored.map((item) => `<article><div class="src">${item.row.source} · page ${item.row.page}</div>${item.row.text}</article>`).join("")
-    }
-    document.getElementById("search").addEventListener("submit", (event) => {
-      event.preventDefault()
-      ask(document.getElementById("q").value.trim())
-    })
-  </script>
+  <script src="app.js"></script>
 </body>
 </html>

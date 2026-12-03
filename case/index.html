@@ -1,74 +1,118 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Case desk — Materials Intelligence</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Materials Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
-    :root { --bg:#f6f4ef; --ink:#1c1a17; --muted:#6d675f; --line:#e2dcd2; --card:#fff; --accent:#9a4e32; }
+    :root {
+      --mi-surface: #f0f2f6;
+      --mi-text: #31333f;
+      --mi-muted: #808495;
+      --mi-border: rgba(49, 51, 63, .2);
+      --mi-accent: #d97757;
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); }
-    header { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; padding: 18px 6vw; border-bottom: 1px solid var(--line); background: #111; color: #f4f4f2; }
-    header a { color: #f4f4f2; text-decoration: none; letter-spacing: .14em; font-size: 12px; }
-    header span { color: #c4a35a; font-size: 12px; letter-spacing: .16em; }
-    main { display: grid; grid-template-columns: 280px 1fr; gap: 22px; max-width: 1100px; margin: 0 auto; padding: 28px 6vw 64px; }
-    aside, .thread { background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
-    aside { padding: 18px; }
-    label { display: block; font-size: 12px; letter-spacing: .08em; color: var(--muted); margin: 14px 0 6px; }
-    select, input, button, textarea { font: inherit; }
-    select { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
-    .chips { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
-    .chips button, form button { text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 12px; cursor: pointer; }
-    form button { background: #1c1a17; color: #fff; border: 0; }
-    .thread { padding: 22px; min-height: 70vh; }
-    h1 { font-weight: 500; font-size: 32px; margin: 0 0 8px; }
-    .lead { color: var(--muted); margin: 0 0 18px; line-height: 1.5; }
-    form { display: flex; gap: 8px; }
-    textarea { flex: 1; min-height: 52px; border-radius: 12px; border: 1px solid var(--line); padding: 12px; resize: vertical; }
-    article { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; }
-    .you { font-size: 14px; color: var(--muted); }
-    .tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
-    .tools span { font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 8px; color: var(--muted); }
-    .answer { line-height: 1.55; }
-    .edge { font-size: 14px; padding: 8px 0; border-bottom: 1px solid var(--line); }
-    .warn { background: #fff4ef; border: 1px solid #e7c2b4; border-radius: 12px; padding: 10px 12px; }
-    @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+    body { margin: 0; background: #fff; color: var(--mi-text); font-family: "Source Sans 3", "Source Sans Pro", sans-serif; }
+    .stapp { display: flex; min-height: 100vh; }
+    .side { width: 272px; flex: none; background: #f0f2f6; padding: 1.4rem 1rem 2rem; }
+    .side h3 { margin: 0 0 .25rem; font-size: 1.15rem; }
+    .caption { color: var(--mi-muted); font-size: .84rem; margin: 0 0 .75rem; line-height: 1.45; }
+    .box { background: #fff; border: 1px solid var(--mi-border); border-radius: 8px; padding: .7rem .75rem; margin: .55rem 0; }
+    .box .caption { margin-bottom: .35rem; }
+    select, input[type=file] { width: 100%; font: inherit; }
+    #sempreview { width: 100%; border-radius: 6px; margin-top: .4rem; }
+    details { font-size: .84rem; margin-top: .4rem; }
+    .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .block-container { padding-top: 2rem; padding-bottom: 1rem; max-width: 1100px; margin: 0 auto; width: 100%; flex: 1; }
+    .hero-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 42vh; padding-top: 1.5rem; }
+    .hero-title { font-size: 2.05rem; font-weight: 700; margin-bottom: 0.3rem; text-align: center; }
+    .hero-sub { font-size: 0.97rem; color: var(--mi-muted); text-align: center; max-width: 520px; line-height: 1.6; margin-bottom: 2rem; }
+    .hist-item { background: var(--mi-surface); border: 1px solid var(--mi-border); border-radius: 8px; padding: 0.45rem 0.65rem; margin: 0.3rem 0; font-size: 0.76rem; line-height: 1.45; }
+    .hist-role-u { color: var(--mi-accent); font-weight: 600; }
+    .tool-badge { display: inline-block; background: transparent; border: 1px solid var(--mi-border); color: var(--mi-muted); border-radius: 4px; font-size: 0.68rem; padding: 0.05rem 0.38rem; margin: 0.1rem 0.1rem 0 0; font-family: monospace; }
+    .answer-card { background: var(--mi-surface); border: 1px solid var(--mi-border); border-radius: 12px; padding: 1.15rem 1.4rem; margin-top: 0.4rem; font-size: 0.96rem; line-height: 1.7; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .chips button { border-radius: 20px; border: 1px solid var(--mi-border); background: #fff; padding: .4rem .85rem; font-size: .83rem; cursor: pointer; color: inherit; font: inherit; }
+    .you { font-weight: 600; margin-top: 1rem; }
+    .turn { margin-bottom: 1rem; }
+    .chatbar { display: flex; gap: 8px; width: min(1100px, calc(100% - 2rem)); margin: 0 auto 1.2rem; }
+    .chatbar input { flex: 1; border-radius: 16px; border: 1px solid var(--mi-border); padding: .85rem 1rem; font: inherit; }
+    .chatbar button { border: 0; border-radius: 16px; background: #ff4b4b; color: #fff; padding: 0 1rem; font: inherit; cursor: pointer; }
+    .edge { font-size: .9rem; padding: .35rem 0; border-bottom: 1px solid var(--mi-border); }
+    @media (max-width: 800px) { .stapp { display: block; } .side { width: auto; } }
   </style>
 </head>
 <body>
-  <header>
-    <a href="../">MATERIALS INTELLIGENCE</a>
-    <span>CASE DESK</span>
-  </header>
-  <main>
-    <aside>
-      <strong>Plant session</strong>
-      <label for="profile">Motor profile</label>
-      <select id="profile"></select>
-      <p id="motor-note" class="lead"></p>
-      <div class="chips" id="chips"></div>
+  <div class="stapp">
+    <aside class="side">
+      <h3>Materials Intelligence</h3>
+      <p class="caption">Axle fracture · SEM · ISO standards · motor load</p>
+      <div class="box">
+        <p class="caption">SEM image</p>
+        <input id="semfile" type="file" accept=".png,.jpg,.jpeg,.tif,.tiff,.bmp,image/*">
+        <img id="sempreview" alt="" hidden>
+        <p id="semready" class="caption" hidden>Ready to classify</p>
+      </div>
+      <div class="box">
+        <p class="caption">Motor session</p>
+        <select id="profile" aria-label="Plant motor session"></select>
+        <p id="motor-note" class="caption"></p>
+      </div>
+      <details>
+        <summary>Recent chats · <span id="nchats">0</span></summary>
+        <div id="history"><p class="caption">No messages yet.</p></div>
+      </details>
     </aside>
-    <section class="thread">
-      <h1>Case desk</h1>
-      <p class="lead">Ask about a hardness value, a motor session, or how the axle, the microscope and the ISO standards connect. The answer is computed in this page.</p>
-      <form id="ask">
-        <textarea id="question" placeholder="Mean HV10 is 520. Is this axle brittle?"></textarea>
-        <button type="submit">Ask</button>
+    <div class="main">
+      <div class="block-container">
+        <div id="hero" class="hero-wrap">
+          <div class="hero-title" id="dyn-greeting">Good day</div>
+          <div class="hero-sub">Ask about fracture risk, SEM images, ISO/DIN standards, or motor winding loads.<br>Upload an SEM and pick a motor session in the sidebar for the full agentic workflow.</div>
+          <div class="chips" id="chips"></div>
+        </div>
+        <div id="out"></div>
+      </div>
+      <form id="ask" class="chatbar">
+        <input id="question" placeholder="Type here…" aria-label="Type here…">
+        <button type="submit">↑</button>
       </form>
-      <div id="out"></div>
-    </section>
-  </main>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var h = new Date().getHours();
+      var g;
+      if (h >= 5 && h < 12) g = "Good morning ☀️";
+      else if (h >= 12 && h < 17) g = "Good afternoon ☀️";
+      else if (h >= 17 && h < 21) g = "Good evening 🌆";
+      else g = "Good night 🌙";
+      document.getElementById("dyn-greeting").textContent = g;
+    })();
+    document.getElementById("semfile").addEventListener("change", (event) => {
+      const file = event.target.files && event.target.files[0];
+      const img = document.getElementById("sempreview");
+      const ready = document.getElementById("semready");
+      if (!file) { img.hidden = true; ready.hidden = true; return; }
+      img.src = URL.createObjectURL(file);
+      img.alt = file.name;
+      img.hidden = false;
+      ready.hidden = false;
+    });
+  </script>
   <script src="motor.js"></script>
   <script src="graph.js"></script>
   <script>
     const $ = (id) => document.getElementById(id)
     const profile = $("profile")
-    profile.innerHTML = '<option value="">No motor session</option>' + MOTOR.map((row) => `<option value="${row.profile_id}">Profile ${row.profile_id} · ${row.winding_max_c.toFixed(0)} °C · ${row.torque_max_nm.toFixed(0)} Nm</option>`).join("")
+    profile.innerHTML = '<option value="">(none)</option>' + MOTOR.map((row) => `<option value="${row.profile_id}">${row.profile_id}</option>`).join("")
     const suggestions = [
       ["HV10 = 520 — brittle?", "This hardened steel axle has Mean HV10 = 520. Is it a brittle fracture risk, and which ISO hardness standard applies?"],
-      ["Hot motor + axle risk", "Use motor profile 29. Copper windings are hot and torque is high. How does that shaft load relate to brittle risk?"],
-      ["Sample prep in the lab", "How do I prepare a metallographic sample in the lab?"],
-      ["Heat treatment path", "What heat treatment does the 4Cr13 axle require before it fails in a ductile way?"],
+      ["Hot motor + axle risk", "Use motor profile 29. Copper windings at 141 °C, torque peaks at 261 Nm. How does that shaft load relate to brittle risk?"],
+      ["Sample prep in the lab", "How do I prepare a metallographic sample in the lab according to the textbooks?"],
+      ["Classify SEM image", "Classify my uploaded SEM image and describe the fracture mode."],
     ]
     $("chips").innerHTML = suggestions.map(([label, text]) => `<button type="button" data-q="${text.replaceAll('"', "&quot;")}">${label}</button>`).join("")
     $("chips").addEventListener("click", (event) => {
@@ -148,7 +192,15 @@
       if (!hv && /brittle|fracture|axle/.test(question.toLowerCase())) parts.push("<p>Give a Mean HV10, for example 520, and the desk will place the axle on the ductile–brittle calibration.</p>")
       if (/sample|prep|metallograph|grind|polish|etch/.test(question.toLowerCase())) parts.push("<p>Lab path: section a block, mount it, grind 240 to 1200 grit, polish with diamond to 0.25 µm, then etch in 2% nital. Grain size is read to ISO 643. The standards desk searches the textbook pages.</p>")
       parts.push(`<div>${edges.map((edge) => `<div class="edge"><strong>${edge.src.replaceAll("_", " ")}</strong> ${edge.rel.replaceAll("_", " ")} <strong>${edge.dst.replaceAll("_", " ")}</strong><br>${edge.note}</div>`).join("")}</div>`)
-      $("out").innerHTML = `<article><div class="you">You · ${question.replaceAll("<", "&lt;")}</div><div class="tools">${tools.map((tool) => `<span>${tool}</span>`).join("")}</div><div class="answer">${parts.join("")}</div></article>` + $("out").innerHTML
+      const safe = question.replaceAll("<", "&lt;")
+      const badges = tools.map((tool) => `<span class="tool-badge">${tool.replaceAll("_", " ")}</span>`).join("")
+      $("out").innerHTML = `<div class="turn"><div class="you">${safe}</div><div>${badges}</div><div class="answer-card">${parts.join("")}</div></div>` + $("out").innerHTML
+      const hero = document.getElementById("hero")
+      if (hero) hero.hidden = true
+      const hist = document.getElementById("history")
+      if (hist) hist.insertAdjacentHTML("afterbegin", `<div class="hist-item"><span class="hist-role-u">You</span> ${safe.slice(0, 110)}</div>`)
+      const n = document.getElementById("nchats")
+      if (n) n.textContent = String(document.querySelectorAll("#history .hist-item").length)
     }
     $("ask").addEventListener("submit", (event) => {
       event.preventDefault()

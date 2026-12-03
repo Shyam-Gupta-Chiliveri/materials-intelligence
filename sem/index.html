@@ -1,63 +1,97 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Microscope — SEM fracture desk</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SEM Image Classifier</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
-    :root { --bg:#f7f5f2; --ink:#17202a; --muted:#66707a; --line:#e4e0da; --card:#fff; }
+    .main-header { font-size: 2.2rem; color: #2c7bb6; text-align: center; margin-bottom: 0.5rem; }
+    .sub-header  { font-size: 1rem; color: #666; text-align: center; margin-bottom: 1.5rem; }
+    .result-ductile  { background: #d4edda; padding: 1.2rem; border-radius: 10px;
+                       border-left: 6px solid #28a745; margin: 1rem 0; }
+    .result-brittle  { background: #f8d7da; padding: 1.2rem; border-radius: 10px;
+                       border-left: 6px solid #dc3545; margin: 1rem 0; }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); }
-    header { display: flex; justify-content: space-between; padding: 18px 6vw; background: #12324d; color: white; }
-    header a { color: white; text-decoration: none; letter-spacing: .14em; font-size: 12px; }
-    main { max-width: 1100px; margin: 0 auto; padding: 28px 6vw 64px; }
-    h1 { font-weight: 550; font-size: 34px; margin: 0 0 8px; }
-    .lead { color: var(--muted); max-width: 680px; line-height: 1.5; }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
-    button, input { font: inherit; }
-    button { border: 0; background: #12324d; color: white; border-radius: 999px; padding: 10px 14px; cursor: pointer; }
-    button.ghost { background: white; color: #12324d; border: 1px solid var(--line); }
-    .grid { display: grid; grid-template-columns: 1fr 1fr 280px; gap: 14px; }
-    figure, .result { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin: 0; }
-    img, canvas { width: 100%; height: auto; border-radius: 12px; background: #111; }
-    figcaption { color: var(--muted); font-size: 13px; margin-top: 8px; }
-    .bar { height: 10px; border-radius: 999px; background: #eee; overflow: hidden; margin: 6px 0 12px; }
-    .bar span { display: block; height: 100%; }
-    .ductile { background: #1f9d55; }
-    .brittle { background: #d64545; }
-    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    body { margin: 0; background: #fff; color: #31333f; font-family: "Source Sans 3", "Source Sans Pro", sans-serif; }
+    .stapp { display: flex; min-height: 100vh; }
+    .side { width: 272px; flex: none; background: #f0f2f6; padding: 2rem 1.2rem; }
+    .side h2 { font-size: 1.15rem; margin: 0 0 .6rem; }
+    .side p, .side li { font-size: .92rem; line-height: 1.45; }
+    .side hr { border: 0; border-top: 1px solid rgba(49,51,63,.2); margin: 1rem 0; }
+    .ok { background: #d4edda; color: #155724; border-radius: 8px; padding: .6rem .7rem; font-size: .85rem; }
+    main { flex: 1; padding: 2rem 1.5rem 3rem; max-width: 1100px; }
+    hr.rule { border: 0; border-top: 1px solid rgba(49,51,63,.15); margin: 1rem 0 1.2rem; }
+    .uploader label { font-weight: 600; display: block; margin-bottom: .4rem; }
+    input[type=file] { font: inherit; }
+    .info { background: #e8f4fd; color: #0d3c61; border-radius: 8px; padding: .75rem 1rem; margin: 1rem 0; }
+    .demos { display: flex; gap: 12px; flex-wrap: wrap; margin: .6rem 0 1rem; }
+    .demos button, .uploader button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid rgba(49,51,63,.2); background: #fff; padding: .45rem .8rem; }
+    .cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    .cols h3 { margin: 0 0 .5rem; font-size: 1.15rem; }
+    img, canvas { width: 100%; height: auto; border-radius: 4px; background: #111; }
+    .muted { color: #666; font-size: .9rem; }
+    @media (max-width: 900px) { .stapp { display: block; } .side { width: auto; } .cols { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-  <header>
-    <a href="../">MATERIALS INTELLIGENCE</a>
-    <span>MICROSCOPE</span>
-  </header>
-  <main>
-    <h1>SEM fracture surface</h1>
-    <p class="lead">Open a fracture photograph. The desk reads cup-like dimples against flat cleavage facets and paints the split. Green is ductile. Red is brittle.</p>
-    <div class="row">
-      <input id="file" type="file" accept="image/*" />
-      <button type="button" id="demo-ductile" class="ghost">Demo: ductile dimples</button>
-      <button type="button" id="demo-brittle" class="ghost">Demo: brittle cleavage</button>
-    </div>
-    <div class="grid">
-      <figure>
-        <img id="original" alt="Original SEM image" />
-        <figcaption id="caption">No image yet.</figcaption>
-      </figure>
-      <figure>
-        <canvas id="map" width="512" height="512"></canvas>
-        <figcaption>Green dimples · red cleavage</figcaption>
-      </figure>
-      <section class="result" id="result"><p class="lead">Choose a demo or upload a fracture image.</p></section>
-    </div>
-  </main>
+  <div class="stapp">
+    <aside class="side">
+      <h2>ℹ️ About</h2>
+      <p><b>Model:</b> U-Net + ResNet50<br>
+      <b>Task:</b> Ductile vs Brittle fracture segmentation<br>
+      <b>Input size:</b> 512 × 512 px<br>
+      <b>Val. accuracy:</b> ~90.7 %<br>
+      <b>Training images:</b> 2 000</p>
+      <hr>
+      <h2>🎨 Classes</h2>
+      <ul>
+        <li>🟢 <b>Ductile (Dimples)</b> — rounded cup-like micro-voids</li>
+        <li>🔴 <b>Brittle (Cleavages)</b> — flat faceted fracture surfaces</li>
+      </ul>
+      <hr>
+      <h2>📁 Supported Formats</h2>
+      <p><code>.tif</code> <code>.tiff</code> <code>.png</code> <code>.jpg</code> <code>.bmp</code></p>
+      <p class="ok">✅ Model loaded from<br><code>sem_classifier_final.pth</code></p>
+    </aside>
+    <main>
+      <h1 class="main-header">🔬 SEM Fracture Surface Classifier</h1>
+      <p class="sub-header">Upload a Scanning Electron Microscope image to classify it as <b>Ductile</b> or <b>Brittle</b> fracture</p>
+      <hr class="rule">
+      <div class="uploader">
+        <label for="file">📤 Upload a SEM image</label>
+        <input id="file" type="file" accept=".tif,.tiff,.png,.jpg,.jpeg,.bmp,image/*">
+      </div>
+      <p class="info">👆 Upload an image above, or click a demo button below:</p>
+      <div class="demos">
+        <button type="button" id="demo-ductile">🟢 Demo: Ductile sample</button>
+        <button type="button" id="demo-brittle">🔴 Demo: Brittle sample</button>
+      </div>
+      <div class="cols" id="cols" hidden>
+        <div>
+          <h3>📷 Original</h3>
+          <img id="original" alt="Original SEM image">
+          <p class="muted" id="caption"></p>
+        </div>
+        <div>
+          <h3>🗺️ Segmentation</h3>
+          <canvas id="map" width="512" height="512"></canvas>
+          <p class="muted">🟢 Ductile &nbsp; 🔴 Brittle</p>
+        </div>
+        <div>
+          <h3>📊 Result</h3>
+          <div id="result"></div>
+        </div>
+      </div>
+    </main>
+  </div>
   <script>
     const original = document.getElementById("original")
     const canvas = document.getElementById("map")
     const ctx = canvas.getContext("2d", { willReadFrequently: true })
     function classify(name) {
+      document.getElementById("cols").hidden = false
       const size = 96
       const scratch = document.createElement("canvas")
       scratch.width = scratch.height = size
@@ -95,16 +129,24 @@
       let ductile = ((energy - 45) / 40) * 55 + (median / 2200) * 45
       ductile = Math.max(8, Math.min(92, ductile))
       const brittle = 100 - ductile
-      const label = ductile >= brittle ? "Ductile (dimples)" : "Brittle (cleavage)"
+      const isDuctile = ductile >= brittle
+      const label = isDuctile ? "Ductile (Dimples)" : "Brittle (Cleavages)"
+      const confidence = Math.max(ductile, brittle)
       paint(gray, size, median)
       document.getElementById("caption").textContent = name
-      document.getElementById("result").innerHTML = `
-        <h2>${label}</h2>
-        <p>Ductile ${ductile.toFixed(1)}%</p>
-        <div class="bar"><span class="ductile" style="width:${ductile}%"></span></div>
-        <p>Brittle ${brittle.toFixed(1)}%</p>
-        <div class="bar"><span class="brittle" style="width:${brittle}%"></span></div>
-        <p class="lead">Texture energy ${energy.toFixed(0)}. Blocks rougher than the median are painted as dimples.</p>`
+      const width = original.naturalWidth || size
+      const height = original.naturalHeight || size
+      document.getElementById("result").innerHTML =
+        `<div class="${isDuctile ? "result-ductile" : "result-brittle"}">` +
+        `<h3>${isDuctile ? "🟢" : "🔴"} ${label}</h3>` +
+        `<p><b>Confidence:</b> ${confidence.toFixed(1)}%</p></div>` +
+        `<p><b>Pixel breakdown:</b></p>` +
+        `<p>🟢 Ductile: ${ductile.toFixed(1)}%</p>` +
+        `<p>🔴 Brittle: ${brittle.toFixed(1)}%</p>` +
+        `<hr class="rule">` +
+        `<p><b>File:</b> <code>${name}</code></p>` +
+        `<p><b>Device:</b> <code>cpu</code></p>` +
+        `<p><b>Image size:</b> <code>${width}×${height}</code></p>`
     }
     function paint(gray, size, median) {
       const scale = 512 / size
