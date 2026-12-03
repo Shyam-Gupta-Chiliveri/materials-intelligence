@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Case desk — Materials Intelligence</title>
+  <style>
+    :root { --bg:#f6f4ef; --ink:#1c1a17; --muted:#6d675f; --line:#e2dcd2; --card:#fff; --accent:#9a4e32; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); }
+    header { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; padding: 18px 6vw; border-bottom: 1px solid var(--line); background: #111; color: #f4f4f2; }
+    header a { color: #f4f4f2; text-decoration: none; letter-spacing: .14em; font-size: 12px; }
+    header span { color: #c4a35a; font-size: 12px; letter-spacing: .16em; }
+    main { display: grid; grid-template-columns: 280px 1fr; gap: 22px; max-width: 1100px; margin: 0 auto; padding: 28px 6vw 64px; }
+    aside, .thread { background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+    aside { padding: 18px; }
+    label { display: block; font-size: 12px; letter-spacing: .08em; color: var(--muted); margin: 14px 0 6px; }
+    select, input, button, textarea { font: inherit; }
+    select { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+    .chips { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+    .chips button, form button { text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 12px; cursor: pointer; }
+    form button { background: #1c1a17; color: #fff; border: 0; }
+    .thread { padding: 22px; min-height: 70vh; }
+    h1 { font-weight: 500; font-size: 32px; margin: 0 0 8px; }
+    .lead { color: var(--muted); margin: 0 0 18px; line-height: 1.5; }
+    form { display: flex; gap: 8px; }
+    textarea { flex: 1; min-height: 52px; border-radius: 12px; border: 1px solid var(--line); padding: 12px; resize: vertical; }
+    article { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; }
+    .you { font-size: 14px; color: var(--muted); }
+    .tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .tools span { font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 8px; color: var(--muted); }
+    .answer { line-height: 1.55; }
+    .edge { font-size: 14px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+    .warn { background: #fff4ef; border: 1px solid #e7c2b4; border-radius: 12px; padding: 10px 12px; }
+    @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="../">MATERIALS INTELLIGENCE</a>
+    <span>CASE DESK</span>
+  </header>
+  <main>
+    <aside>
+      <strong>Plant session</strong>
+      <label for="profile">Motor profile</label>
+      <select id="profile"></select>
+      <p id="motor-note" class="lead"></p>
+      <div class="chips" id="chips"></div>
+    </aside>
+    <section class="thread">
+      <h1>Case desk</h1>
+      <p class="lead">Ask about a hardness value, a motor session, or how the axle, the microscope and the ISO standards connect. The answer is computed in this page.</p>
+      <form id="ask">
+        <textarea id="question" placeholder="Mean HV10 is 520. Is this axle brittle?"></textarea>
+        <button type="submit">Ask</button>
+      </form>
+      <div id="out"></div>
+    </section>
+  </main>
+  <script src="motor.js"></script>
+  <script src="graph.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id)
+    const profile = $("profile")
+    profile.innerHTML = '<option value="">No motor session</option>' + MOTOR.map((row) => `<option value="${row.profile_id}">Profile ${row.profile_id} · ${row.winding_max_c.toFixed(0)} °C · ${row.torque_max_nm.toFixed(0)} Nm</option>`).join("")
+    const suggestions = [
+      ["HV10 = 520 — brittle?", "This hardened steel axle has Mean HV10 = 520. Is it a brittle fracture risk, and which ISO hardness standard applies?"],
+      ["Hot motor + axle risk", "Use motor profile 29. Copper windings are hot and torque is high. How does that shaft load relate to brittle risk?"],
+      ["Sample prep in the lab", "How do I prepare a metallographic sample in the lab?"],
+      ["Heat treatment path", "What heat treatment does the 4Cr13 axle require before it fails in a ductile way?"],
+    ]
+    $("chips").innerHTML = suggestions.map(([label, text]) => `<button type="button" data-q="${text.replaceAll('"', "&quot;")}">${label}</button>`).join("")
+    $("chips").addEventListener("click", (event) => {
+      const q = event.target.dataset.q
+      if (!q) return
+      $("question").value = q
+      run(q)
+    })
+    profile.addEventListener("change", () => { $("motor-note").textContent = motorText(selectedMotor()) })
+    function selectedMotor() {
+      const id = Number(profile.value)
+      return MOTOR.find((row) => row.profile_id === id) || null
+    }
+    function motorText(row) {
+      if (!row) return "Choose a plant motor session to add winding temperature and shaft torque."
+      const hot = row.winding_max_c >= 120 ? "Copper windings are very hot, above 120 °C." : row.winding_max_c >= 90 ? "Winding temperature is elevated." : "Winding temperature is moderate."
+      const load = row.shaft_load_risk >= 80 ? "Peak torque is near the top of this set." : row.shaft_load_risk >= 50 ? "Shaft torque is medium." : "Shaft torque is relatively low."
+      return `${hot} ${load}`
+    }
+    function hardness(question) {
+      const match = question.match(/HV\s*10[^0-9]{0,12}(\d{2,4}(?:\.\d+)?)|(\d{2,4}(?:\.\d+)?)\s*HV/i)
+      const value = match ? Number(match[1] || match[2]) : null
+      return Number.isFinite(value) ? value : null
+    }
+    function profileInQuestion(question) {
+      const match = question.match(/profile\s+(\d{1,3})/i)
+      if (!match) return selectedMotor()
+      return MOTOR.find((row) => row.profile_id === Number(match[1])) || selectedMotor()
+    }
+    function axle(hv) {
+      let ductile = (727.67 - hv) / 3.2776
+      const outside = ductile < 15 || ductile > 46
+      ductile = Math.min(92, Math.max(8, ductile))
+      const brittle = 100 - ductile
+      let temper = "Mid hardness for a tempered 4Cr13 axle."
+      if (hv >= 670) temper = "High hardness. That points to a light temper and a higher cleavage risk."
+      else if (hv >= 620) temper = "Hardened and lightly tempered 4Cr13. Brittle risk is elevated."
+      else if (hv >= 550) temper = "This sits in the tempered range, with a more even ductile and brittle split."
+      else if (hv < 500) temper = "This is softer than the usual hardened axle set. Check the grade before calling it brittle."
+      return { hv, ductile, brittle, temper, outside, label: brittle >= ductile ? "Brittle-dominant" : "Ductile-dominant" }
+    }
+    function graph(question) {
+      const q = question.toLowerCase()
+      const aliases = Object.entries(GRAPH.aliases).sort((a, b) => b[0].length - a[0].length)
+      const entities = []
+      for (const [alias, node] of aliases) if (q.includes(alias) && !entities.includes(node)) entities.push(node)
+      if (!entities.length) entities.push("4Cr13_axle")
+      if (/(procedure|heat treatment|process|produce)/.test(q)) for (const hub of ["heat_treatment", "sample_prep"]) if (!entities.includes(hub)) entities.push(hub)
+      const seen = new Set()
+      const edges = []
+      for (const entity of entities) {
+        for (const [src, rel, dst, note] of GRAPH.triples) {
+          if (src !== entity && dst !== entity && rel !== entity) continue
+          const key = `${src}|${rel}|${dst}`
+          if (seen.has(key)) continue
+          seen.add(key)
+          edges.push({ src, rel, dst, note })
+        }
+      }
+      return edges.slice(0, 8)
+    }
+    function run(question) {
+      const hv = hardness(question)
+      const motor = profileInQuestion(question)
+      const edges = graph(question)
+      const tools = ["Knowledge graph"]
+      const parts = []
+      if (hv !== null) {
+        tools.unshift("Axle hardness")
+        const result = axle(hv)
+        parts.push(`<p><strong>${result.label}.</strong> Mean HV10 ${result.hv.toFixed(0)} maps to about ${result.ductile.toFixed(0)}% ductile and ${result.brittle.toFixed(0)}% brittle on the axle calibration HV10 = 727.67 − 3.278 × ductile%.</p><p>${result.temper} Vickers method is ISO 6507.${result.outside ? " This hardness is outside the 15–46% ductile band the calibration was fitted on." : ""}</p>`)
+      }
+      if (motor) {
+        tools.push("Motor session")
+        parts.push(`<p><strong>Profile ${motor.profile_id}.</strong> Windings peak at ${motor.winding_max_c.toFixed(0)} °C, shaft torque at ${motor.torque_max_nm.toFixed(0)} Nm. ${motorText(motor)} The shaft load is what the hardened axle sees.</p>`)
+      }
+      if (!hv && /brittle|fracture|axle/.test(question.toLowerCase())) parts.push("<p>Give a Mean HV10, for example 520, and the desk will place the axle on the ductile–brittle calibration.</p>")
+      if (/sample|prep|metallograph|grind|polish|etch/.test(question.toLowerCase())) parts.push("<p>Lab path: section a block, mount it, grind 240 to 1200 grit, polish with diamond to 0.25 µm, then etch in 2% nital. Grain size is read to ISO 643. The standards desk searches the textbook pages.</p>")
+      parts.push(`<div>${edges.map((edge) => `<div class="edge"><strong>${edge.src.replaceAll("_", " ")}</strong> ${edge.rel.replaceAll("_", " ")} <strong>${edge.dst.replaceAll("_", " ")}</strong><br>${edge.note}</div>`).join("")}</div>`)
+      $("out").innerHTML = `<article><div class="you">You · ${question.replaceAll("<", "&lt;")}</div><div class="tools">${tools.map((tool) => `<span>${tool}</span>`).join("")}</div><div class="answer">${parts.join("")}</div></article>` + $("out").innerHTML
+    }
+    $("ask").addEventListener("submit", (event) => {
+      event.preventDefault()
+      const question = $("question").value.trim()
+      if (!question) return
+      run(question)
+      $("question").value = ""
+    })
+    $("motor-note").textContent = motorText(null)
+  </script>
+</body>
+</html>

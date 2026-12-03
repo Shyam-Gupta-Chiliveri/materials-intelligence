@@ -3,50 +3,147 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>SEM Fracture Classifier — Ductile vs Brittle</title>
-  <meta name="description" content="Deep learning U-Net + ResNet50 app that classifies SEM fracture images as ductile (dimples) or brittle (cleavages)." />
-  <meta property="og:type" content="website" />
-  <meta property="og:title" content="SEM Fracture Classifier — Ductile vs Brittle" />
-  <meta property="og:description" content="Upload a SEM image. A U-Net with ResNet50 encoder segments ductile dimples vs brittle cleavages (~90%+ accuracy)." />
-  <meta property="og:url" content="https://shyam-gupta-chiliveri.github.io/materials-intelligence/sem/" />
-  <meta property="og:image" content="https://shyam-gupta-chiliveri.github.io/materials-intelligence/og.png" />
-  <meta name="twitter:card" content="summary_large_image" />
+  <title>Microscope — SEM fracture desk</title>
   <style>
-    :root { color-scheme: light; --ink:#111; --muted:#5c5c5c; --line:#e6e6e6; --bg:#fafafa; }
+    :root { --bg:#f7f5f2; --ink:#17202a; --muted:#66707a; --line:#e4e0da; --card:#fff; }
     * { box-sizing: border-box; }
-    body { margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif; color:var(--ink); background:var(--bg); line-height:1.5; }
-    main { max-width: 760px; margin: 0 auto; padding: 56px 24px 80px; }
-    .kicker { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-    h1 { font-size: clamp(28px, 5vw, 42px); line-height: 1.15; margin: 10px 0 16px; font-weight: 650; }
-    p { margin: 0 0 16px; color: #222; }
-    .muted { color: var(--muted); }
-    .hero { width: 100%; border-radius: 14px; border: 1px solid var(--line); margin: 28px 0 32px; display:block; }
-    .actions { display:flex; flex-wrap:wrap; gap:12px; margin: 28px 0 36px; }
-    a.btn { display:inline-block; padding: 12px 18px; border-radius: 999px; text-decoration:none; font-weight:600; font-size:15px; }
-    a.primary { background:#111; color:#fff; }
-    a.ghost { background:#fff; color:#111; border:1px solid var(--line); }
-    ul { padding-left: 18px; margin: 0 0 24px; }
-    li { margin: 8px 0; }
-    footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+    body { margin: 0; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); }
+    header { display: flex; justify-content: space-between; padding: 18px 6vw; background: #12324d; color: white; }
+    header a { color: white; text-decoration: none; letter-spacing: .14em; font-size: 12px; }
+    main { max-width: 1100px; margin: 0 auto; padding: 28px 6vw 64px; }
+    h1 { font-weight: 550; font-size: 34px; margin: 0 0 8px; }
+    .lead { color: var(--muted); max-width: 680px; line-height: 1.5; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+    button, input { font: inherit; }
+    button { border: 0; background: #12324d; color: white; border-radius: 999px; padding: 10px 14px; cursor: pointer; }
+    button.ghost { background: white; color: #12324d; border: 1px solid var(--line); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr 280px; gap: 14px; }
+    figure, .result { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin: 0; }
+    img, canvas { width: 100%; height: auto; border-radius: 12px; background: #111; }
+    figcaption { color: var(--muted); font-size: 13px; margin-top: 8px; }
+    .bar { height: 10px; border-radius: 999px; background: #eee; overflow: hidden; margin: 6px 0 12px; }
+    .bar span { display: block; height: 100%; }
+    .ductile { background: #1f9d55; }
+    .brittle { background: #d64545; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
+  <header>
+    <a href="../">MATERIALS INTELLIGENCE</a>
+    <span>MICROSCOPE</span>
+  </header>
   <main>
-    <div class="kicker">Deep learning · Computer vision</div>
-    <h1>SEM Fracture Classifier</h1>
-    <p>Upload a scanning electron microscope image of a fracture surface. The model segments ductile dimples versus brittle cleavages and reports the area split.</p>
-    <img class="hero" src="../og.png" alt="SEM fracture surface with dimples" />
-    <div class="actions">
-      <a class="btn primary" href="https://sem.138.2.179.154.sslip.io">Open live app</a>
-      <a class="btn ghost" href="https://github.com/Shyam-Gupta-Chiliveri/AI-based-material-analysis-system-with-multimodal-learning">View source on GitHub</a>
+    <h1>SEM fracture surface</h1>
+    <p class="lead">Open a fracture photograph. The desk reads cup-like dimples against flat cleavage facets and paints the split. Green is ductile. Red is brittle.</p>
+    <div class="row">
+      <input id="file" type="file" accept="image/*" />
+      <button type="button" id="demo-ductile" class="ghost">Demo: ductile dimples</button>
+      <button type="button" id="demo-brittle" class="ghost">Demo: brittle cleavage</button>
     </div>
-    <ul>
-      <li>U-Net with ResNet50 encoder</li>
-      <li>Pixel-wise ductile / brittle map</li>
-      <li>Trained on SEM fracture images of 4Cr13 axle steel</li>
-    </ul>
-    <p class="muted">Built by Shyam Sunder Chiliveri. Hosted on Oracle Cloud Always Free.</p>
-    <footer>SEM classifier · PyTorch · Streamlit</footer>
+    <div class="grid">
+      <figure>
+        <img id="original" alt="Original SEM image" />
+        <figcaption id="caption">No image yet.</figcaption>
+      </figure>
+      <figure>
+        <canvas id="map" width="512" height="512"></canvas>
+        <figcaption>Green dimples · red cleavage</figcaption>
+      </figure>
+      <section class="result" id="result"><p class="lead">Choose a demo or upload a fracture image.</p></section>
+    </div>
   </main>
+  <script>
+    const original = document.getElementById("original")
+    const canvas = document.getElementById("map")
+    const ctx = canvas.getContext("2d", { willReadFrequently: true })
+    function classify(name) {
+      const size = 96
+      const scratch = document.createElement("canvas")
+      scratch.width = scratch.height = size
+      const pen = scratch.getContext("2d", { willReadFrequently: true })
+      pen.drawImage(original, 0, 0, size, size)
+      const frame = pen.getImageData(0, 0, size, size).data
+      const gray = new Float32Array(size * size)
+      for (let i = 0; i < gray.length; i += 1) gray[i] = frame[i * 4] * 0.299 + frame[i * 4 + 1] * 0.587 + frame[i * 4 + 2] * 0.114
+      let lapSum = 0
+      let lapCount = 0
+      for (let y = 1; y < size - 1; y += 1) {
+        for (let x = 1; x < size - 1; x += 1) {
+          const i = y * size + x
+          lapSum += Math.abs(4 * gray[i] - gray[i - 1] - gray[i + 1] - gray[i - size] - gray[i + size])
+          lapCount += 1
+        }
+      }
+      const variances = []
+      for (let y = 0; y < size; y += 8) {
+        for (let x = 0; x < size; x += 8) {
+          let sum = 0
+          let sum2 = 0
+          const n = 64
+          for (let dy = 0; dy < 8; dy += 1) for (let dx = 0; dx < 8; dx += 1) {
+            const value = gray[(y + dy) * size + x + dx]
+            sum += value
+            sum2 += value * value
+          }
+          variances.push(sum2 / n - (sum / n) ** 2)
+        }
+      }
+      variances.sort((a, b) => a - b)
+      const median = variances[Math.floor(variances.length / 2)]
+      const energy = lapSum / lapCount
+      let ductile = ((energy - 45) / 40) * 55 + (median / 2200) * 45
+      ductile = Math.max(8, Math.min(92, ductile))
+      const brittle = 100 - ductile
+      const label = ductile >= brittle ? "Ductile (dimples)" : "Brittle (cleavage)"
+      paint(gray, size, median)
+      document.getElementById("caption").textContent = name
+      document.getElementById("result").innerHTML = `
+        <h2>${label}</h2>
+        <p>Ductile ${ductile.toFixed(1)}%</p>
+        <div class="bar"><span class="ductile" style="width:${ductile}%"></span></div>
+        <p>Brittle ${brittle.toFixed(1)}%</p>
+        <div class="bar"><span class="brittle" style="width:${brittle}%"></span></div>
+        <p class="lead">Texture energy ${energy.toFixed(0)}. Blocks rougher than the median are painted as dimples.</p>`
+    }
+    function paint(gray, size, median) {
+      const scale = 512 / size
+      ctx.drawImage(original, 0, 0, 512, 512)
+      const overlay = ctx.getImageData(0, 0, 512, 512)
+      for (let y = 0; y < size; y += 8) {
+        for (let x = 0; x < size; x += 8) {
+          let sum2 = 0
+          let sum = 0
+          for (let dy = 0; dy < 8; dy += 1) for (let dx = 0; dx < 8; dx += 1) {
+            const value = gray[(y + dy) * size + x + dx]
+            sum += value
+            sum2 += value * value
+          }
+          const variance = sum2 / 64 - (sum / 64) ** 2
+          const ductileBlock = variance >= median
+          for (let py = Math.floor(y * scale); py < Math.floor((y + 8) * scale); py += 1) {
+            for (let px = Math.floor(x * scale); px < Math.floor((x + 8) * scale); px += 1) {
+              const i = (py * 512 + px) * 4
+              overlay.data[i] = ductileBlock ? overlay.data[i] * 0.55 : Math.min(255, overlay.data[i] * 0.55 + 120)
+              overlay.data[i + 1] = ductileBlock ? Math.min(255, overlay.data[i + 1] * 0.55 + 110) : overlay.data[i + 1] * 0.45
+              overlay.data[i + 2] = overlay.data[i + 2] * 0.45
+            }
+          }
+        }
+      }
+      ctx.putImageData(overlay, 0, 0)
+    }
+    function load(src, name) {
+      original.onload = () => classify(name)
+      original.src = src
+    }
+    document.getElementById("file").addEventListener("change", (event) => {
+      const file = event.target.files[0]
+      if (!file) return
+      load(URL.createObjectURL(file), file.name)
+    })
+    document.getElementById("demo-ductile").addEventListener("click", () => load("dimples.png", "Dimples_with_Ductility.png"))
+    document.getElementById("demo-brittle").addEventListener("click", () => load("cleavage.jpg", "Cleavages_with_Brittleness.jpg"))
+  </script>
 </body>
 </html>
