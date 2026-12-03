@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frankfurt plant · live board</title>
+  <style>
+    :root { --bg:#111217; --panel:#181b1f; --line:#2c3235; --ink:#d8d9da; --muted:#8e8e8e; --green:#1F6B4A; --red:#8B1E1E; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: Inter, "Helvetica Neue", Arial, sans-serif; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); background: #111217; }
+    header .brand { font-weight: 600; letter-spacing: .04em; }
+    header .sub { color: var(--muted); font-size: 13px; }
+    .links { display: flex; gap: 14px; padding: 8px 16px; font-size: 13px; }
+    .links a { color: #6e9fff; text-decoration: none; }
+    .board { padding: 8px 12px 28px; display: grid; grid-template-columns: repeat(24, 1fr); grid-auto-rows: 28px; gap: 8px; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 2px; padding: 8px 10px; overflow: hidden; }
+    .panel h3 { margin: 0; font-size: 14px; font-weight: 500; color: #c7c7c7; }
+    .stat { display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 500; letter-spacing: .04em; height: calc(100% - 22px); }
+    .nodata { color: var(--muted); font-size: 18px; font-weight: 400; }
+    .desc { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .gauge { width: 120px; height: 70px; margin: 12px auto 0; border: 10px solid #2a2f33; border-bottom: 0; border-radius: 120px 120px 0 0; position: relative; }
+    .gauge b { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: 22px; }
+    .chart { height: calc(100% - 28px); display: flex; align-items: flex-end; gap: 4px; padding-top: 8px; }
+    .chart i { flex: 1; background: #6e9fff; display: block; border-radius: 1px 1px 0 0; min-height: 2px; }
+    .prose { font-weight: 300; color: #c8c8c8; font-size: 15px; line-height: 1.55; }
+    .kicker { letter-spacing: .28em; font-size: 11px; color: #8b8b8b; }
+    .title { font-size: 32px; font-weight: 300; letter-spacing: .06em; margin-top: 6px; }
+    footer.note { color: #bdbdbd; font-size: 13px; line-height: 1.65; font-weight: 300; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Grafana</div>
+    <div>
+      <div>Frankfurt plant · live board</div>
+      <div class="sub">materials-intelligence-platform · uid mi-platform · Last 1 hour</div>
+    </div>
+  </header>
+  <nav class="links">
+    <a href="../case/">Case desk (Agentic AI)</a>
+    <a href="../sem/">Microscope (SEM classifier)</a>
+    <a href="../rag/">Standards desk (RAG)</a>
+  </nav>
+  <div class="board">
+    <section class="panel" style="grid-column:1/span 24;grid-row:1/span 6;background:transparent;border:0;">
+      <div style="border-bottom:1px solid #3a3a3a;padding-bottom:12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:flex-end;">
+        <div>
+          <div class="kicker">FRANKFURT OPERATIONS · LIVE</div>
+          <div class="title">MATERIALS INTELLIGENCE</div>
+        </div>
+        <div class="sub" style="text-align:right;line-height:1.5;">Plant board · not the AI product<br>Status, speed, and health of three public apps</div>
+      </div>
+      <p class="prose">Green means a visitor can open that application. The milliseconds are how long the public website took to answer from this browser. Charts of the Frankfurt computer stay empty when Prometheus does not answer. They are not test scores for the models.</p>
+    </section>
+    <section class="panel" style="grid-column:1/span 8;grid-row:7/span 6;"><h3>01 · Case desk (Agentic AI)</h3><div class="stat" id="s-case">…</div></section>
+    <section class="panel" style="grid-column:9/span 8;grid-row:7/span 6;"><h3>02 · Microscope (SEM classifier)</h3><div class="stat" id="s-sem">…</div></section>
+    <section class="panel" style="grid-column:17/span 8;grid-row:7/span 6;"><h3>03 · Standards desk (RAG)</h3><div class="stat" id="s-rag">…</div></section>
+    <section class="panel" style="grid-column:1/span 8;grid-row:13/span 5;"><h3>Case desk · answer time</h3><div class="stat" id="t-case">…</div></section>
+    <section class="panel" style="grid-column:9/span 8;grid-row:13/span 5;"><h3>Microscope · answer time</h3><div class="stat" id="t-sem">…</div></section>
+    <section class="panel" style="grid-column:17/span 8;grid-row:13/span 5;"><h3>Standards desk · answer time</h3><div class="stat" id="t-rag">…</div></section>
+    <section class="panel" style="grid-column:1/span 6;grid-row:18/span 7;"><h3>Share of apps open to visitors</h3><div class="gauge"><b id="share">–</b></div></section>
+    <section class="panel" style="grid-column:7/span 6;grid-row:18/span 7;"><h3>HTTPS lock · days left</h3><div class="stat nodata">No data</div><p class="desc">Certificate days stay on the Frankfurt probe.</p></section>
+    <section class="panel" style="grid-column:13/span 6;grid-row:18/span 7;"><h3>Disk reserve</h3><div class="stat nodata">No data</div><p class="desc">node-exporter is not reachable from this page.</p></section>
+    <section class="panel" style="grid-column:19/span 6;grid-row:18/span 7;"><h3>Computer uptime</h3><div class="stat nodata">No data</div><p class="desc">The Frankfurt host did not answer.</p></section>
+    <section class="panel" style="grid-column:1/span 12;grid-row:25/span 8;"><h3>Processor load · how hard the Frankfurt computer is working</h3><div class="stat nodata">No data</div></section>
+    <section class="panel" style="grid-column:13/span 12;grid-row:25/span 8;"><h3>Memory reserve · unused RAM on the 24 GB machine</h3><div class="stat nodata">No data</div></section>
+    <section class="panel" style="grid-column:1/span 24;grid-row:33/span 9;">
+      <h3>Answer time · how long each public website takes to reply</h3>
+      <div class="chart" id="bars"></div>
+    </section>
+    <section class="panel" style="grid-column:1/span 24;grid-row:42/span 5;background:transparent;border:0;">
+      <footer class="note">
+        <div class="kicker" style="margin-bottom:8px;">HOW TO READ THIS</div>
+        <b style="color:#fff;font-weight:500;">IN SERVICE</b> — the website answers. <b style="color:#fff;font-weight:500;">OFFLINE</b> — the page did not answer this browser.<br>
+        <b style="color:#fff;font-weight:500;">Answer time</b> — milliseconds this browser waited. This is not the Prometheus blackbox series.<br>
+        <b style="color:#fff;font-weight:500;">HTTPS lock</b>, <b style="color:#fff;font-weight:500;">disk</b>, and <b style="color:#fff;font-weight:500;">uptime</b> are the Frankfurt computer. They read “No data” because that host did not answer.<br><br>
+        Three applications: Case desk (Agentic AI), Microscope (SEM classifier), and Standards desk (RAG). Prometheus on the plant checks each public address every 15 seconds. Cost of the plant: €0.
+      </footer>
+    </section>
+  </div>
+  <script>
+    const apps = [
+      ["s-case", "t-case", "../case/", "Case desk (Agentic AI)"],
+      ["s-sem", "t-sem", "../sem/", "Microscope (SEM classifier)"],
+      ["s-rag", "t-rag", "../rag/", "Standards desk (RAG)"],
+    ];
+    const times = [];
+    async function probe(statusId, timeId, url, name) {
+      const start = performance.now();
+      let ok = false;
+      try {
+        const response = await fetch(url, { cache: "no-store" });
+        ok = response.ok;
+      } catch (e) { ok = false; }
+      const ms = Math.round(performance.now() - start);
+      const status = document.getElementById(statusId);
+      status.textContent = ok ? "IN SERVICE" : "OFFLINE";
+      status.style.color = ok ? "#3DDB7A" : "#E02F44";
+      document.getElementById(timeId).textContent = ok ? ms + " ms" : "–";
+      times.push({ name, ms: ok ? ms : 0, ok });
+    }
+    Promise.all(apps.map((row) => probe(...row))).then(() => {
+      const open = times.filter((row) => row.ok).length;
+      document.getElementById("share").textContent = Math.round(open / apps.length * 100) + "%";
+      const max = Math.max(1, ...times.map((row) => row.ms));
+      document.getElementById("bars").innerHTML = times.map((row) =>
+        `<i title="${row.name} ${row.ms} ms" style="height:${Math.max(4, row.ms / max * 100)}%"></i>`
+      ).join("");
+    });
+  </script>
+</body>
+</html>

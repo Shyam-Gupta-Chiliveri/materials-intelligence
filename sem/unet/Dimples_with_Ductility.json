@@ -1,0 +1,16 @@
+{
+  "file": "Dimples_with_Ductility.png",
+  "label": "Brittle (Cleavages)",
+  "confidence_pct": 52.0,
+  "ductile_pct": 48.0,
+  "brittle_pct": 52.0,
+  "device": "cpu",
+  "image_size": [
+    850,
+    639
+  ],
+  "model": "sem_classifier_final.pth",
+  "architecture": "U-Net + ResNet50",
+  "ran": true,
+  "sha256": "8402869be66526b795c2708fb37b15c372e5f6cb15986c991edd5bfc3e0cfd3f"
+}

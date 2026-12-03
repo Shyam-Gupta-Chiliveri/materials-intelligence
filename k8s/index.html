@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>k3s · node and workloads</title>
+  <style>
+    :root { --bg:#111217; --panel:#181b1f; --line:#2c3235; --ink:#d8d9da; --muted:#8e8e8e; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: Inter, "Helvetica Neue", Arial, sans-serif; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+    header .brand { font-weight: 600; }
+    header .sub { color: var(--muted); font-size: 13px; }
+    .links { display: flex; gap: 14px; padding: 8px 16px; font-size: 13px; }
+    .links a { color: #6e9fff; text-decoration: none; }
+    main { padding: 12px 16px 40px; max-width: 1200px; }
+    .kicker { letter-spacing: .22em; font-size: 11px; color: #8b8b8b; }
+    h1 { font-weight: 400; font-size: 28px; margin: 6px 0 8px; }
+    p.lead { color: #c8c8c8; font-weight: 300; max-width: 760px; line-height: 1.55; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 16px 0; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 2px; padding: 10px 12px; min-height: 110px; }
+    .panel h3 { margin: 0 0 8px; font-size: 14px; font-weight: 500; color: #c7c7c7; }
+    .stat { font-size: 22px; }
+    .nodata { color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; background: var(--panel); }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 14px; font-weight: 400; }
+    th { color: #9a9a9a; font-size: 12px; letter-spacing: .04em; }
+    .ok { color: #3DDB7A; }
+    .bad { color: #E02F44; }
+    @media (max-width: 800px) { .grid { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Grafana</div>
+    <div>
+      <div>k3s · node and workloads</div>
+      <div class="sub">materials-intelligence · node-exporter job “node” · namespace materials and monitoring</div>
+    </div>
+  </header>
+  <nav class="links">
+    <a href="../grafana/">Materials intelligence platform</a>
+    <a href="../case/">Case desk</a>
+    <a href="../sem/">Microscope</a>
+    <a href="../rag/">Standards desk</a>
+    <a href="../plant/">Plant workflow</a>
+  </nav>
+  <main>
+    <div class="kicker">KUBERNETES MONITORING</div>
+    <h1>Node, pods, and the three public sites</h1>
+    <p class="lead">The Frankfurt Grafana host did not answer, so this page is the cluster view taken from the k3s manifests. Prometheus scrapes <code>node-exporter:9100</code> as job <code>node</code>, and blackbox probes the three public sites. There is no kube-state-metrics dashboard file in the repository, and no live pod phase was read. Desired replicas below are the manifest, not a claim that a pod is running.</p>
+    <div class="grid">
+      <section class="panel"><h3>Node exporter</h3><div class="stat nodata">No data</div></section>
+      <section class="panel"><h3>Processor load</h3><div class="stat nodata">No data</div></section>
+      <section class="panel"><h3>Memory reserve</h3><div class="stat nodata">No data</div></section>
+      <section class="panel"><h3>Disk reserve</h3><div class="stat nodata">No data</div></section>
+    </div>
+    <div class="grid">
+      <section class="panel"><h3>Case desk site</h3><div class="stat" id="s-case">…</div></section>
+      <section class="panel"><h3>Microscope site</h3><div class="stat" id="s-sem">…</div></section>
+      <section class="panel"><h3>Standards desk site</h3><div class="stat" id="s-rag">…</div></section>
+      <section class="panel"><h3>Sites open</h3><div class="stat" id="share">…</div></section>
+    </div>
+    <table>
+      <thead><tr><th>Namespace</th><th>Workload</th><th>Kind</th><th>Manifest replicas</th><th>Service</th></tr></thead>
+      <tbody>
+        <tr><td>materials</td><td>agentic</td><td>Deployment</td><td>1</td><td>NodePort 30080 · case desk</td></tr>
+        <tr><td>materials</td><td>sem</td><td>Deployment</td><td>1</td><td>NodePort 30082 · microscope</td></tr>
+        <tr><td>materials</td><td>rag</td><td>Deployment</td><td>1</td><td>NodePort 30083 · standards desk</td></tr>
+        <tr><td>monitoring</td><td>prometheus</td><td>Deployment</td><td>1</td><td>scrape jobs prometheus, node, blackbox-https</td></tr>
+        <tr><td>monitoring</td><td>grafana</td><td>Deployment</td><td>1</td><td>dashboard uid mi-platform</td></tr>
+        <tr><td>monitoring</td><td>node-exporter</td><td>Deployment</td><td>1</td><td>node-exporter:9100</td></tr>
+        <tr><td>monitoring</td><td>blackbox</td><td>Deployment</td><td>1</td><td>probes the three public HTTPS sites every 15 s</td></tr>
+      </tbody>
+    </table>
+  </main>
+  <script>
+    const apps = [["s-case", "../case/"], ["s-sem", "../sem/"], ["s-rag", "../rag/"]];
+    let open = 0;
+    Promise.all(apps.map(async ([id, url]) => {
+      let ok = false;
+      try { ok = (await fetch(url, { cache: "no-store" })).ok; } catch (e) { ok = false; }
+      const el = document.getElementById(id);
+      el.textContent = ok ? "IN SERVICE" : "OFFLINE";
+      el.className = "stat " + (ok ? "ok" : "bad");
+      if (ok) open += 1;
+    })).then(() => { document.getElementById("share").textContent = open + " / 3"; });
+  </script>
+</body>
+</html>

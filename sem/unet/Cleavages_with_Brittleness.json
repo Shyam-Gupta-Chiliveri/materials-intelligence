@@ -1,0 +1,16 @@
+{
+  "file": "Cleavages_with_Brittleness.jpg",
+  "label": "Brittle (Cleavages)",
+  "confidence_pct": 74.7,
+  "ductile_pct": 25.3,
+  "brittle_pct": 74.7,
+  "device": "cpu",
+  "image_size": [
+    1500,
+    1245
+  ],
+  "model": "sem_classifier_final.pth",
+  "architecture": "U-Net + ResNet50",
+  "ran": true,
+  "sha256": "1ca81d9e8f886f1a85e736d0472a030a87cdc331d26c631d438f28a8acb6e556"
+}

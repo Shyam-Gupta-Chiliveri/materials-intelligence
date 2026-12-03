@@ -5,35 +5,90 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SEM Image Classifier</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    .main-header { font-size: 2.2rem; color: #2c7bb6; text-align: center; margin-bottom: 0.5rem; }
-    .sub-header  { font-size: 1rem; color: #666; text-align: center; margin-bottom: 1.5rem; }
-    .result-ductile  { background: #d4edda; padding: 1.2rem; border-radius: 10px;
-                       border-left: 6px solid #28a745; margin: 1rem 0; }
-    .result-brittle  { background: #f8d7da; padding: 1.2rem; border-radius: 10px;
-                       border-left: 6px solid #dc3545; margin: 1rem 0; }
+    :root {
+      --primary: #d97757;
+      --bg: #ffffff;
+      --secondary: #f5f5f0;
+      --text: #1a1a1a;
+      --muted: #5c5c57;
+      --border: #e5e5e0;
+      --sidebar: #f7f6f2;
+      --sidebar-border: #e8e4dc;
+      --info-bg: #e8f1fb;
+      --info-text: #0d3c61;
+      --ok-bg: #e8f6ee;
+      --ok-text: #146c43;
+      --err-bg: #fdecea;
+      --err-text: #8a1f1f;
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; background: #fff; color: #31333f; font-family: "Source Sans 3", "Source Sans Pro", sans-serif; }
+    html, body { margin: 0; background: var(--bg); color: var(--text); font-family: "IBM Plex Sans", "Source Sans 3", sans-serif; }
     .stapp { display: flex; min-height: 100vh; }
-    .side { width: 272px; flex: none; background: #f0f2f6; padding: 2rem 1.2rem; }
-    .side h2 { font-size: 1.15rem; margin: 0 0 .6rem; }
+    .side {
+      width: 21rem; flex: none; background: var(--sidebar);
+      border-right: 1px solid var(--sidebar-border);
+      padding: 3.5rem 1.25rem 2rem;
+    }
+    .side h2 { font-size: 1.15rem; font-weight: 600; margin: 0 0 .55rem; }
     .side p, .side li { font-size: .92rem; line-height: 1.45; }
-    .side hr { border: 0; border-top: 1px solid rgba(49,51,63,.2); margin: 1rem 0; }
-    .ok { background: #d4edda; color: #155724; border-radius: 8px; padding: .6rem .7rem; font-size: .85rem; }
-    main { flex: 1; padding: 2rem 1.5rem 3rem; max-width: 1100px; }
-    hr.rule { border: 0; border-top: 1px solid rgba(49,51,63,.15); margin: 1rem 0 1.2rem; }
-    .uploader label { font-weight: 600; display: block; margin-bottom: .4rem; }
-    input[type=file] { font: inherit; }
-    .info { background: #e8f4fd; color: #0d3c61; border-radius: 8px; padding: .75rem 1rem; margin: 1rem 0; }
-    .demos { display: flex; gap: 12px; flex-wrap: wrap; margin: .6rem 0 1rem; }
-    .demos button, .uploader button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid rgba(49,51,63,.2); background: #fff; padding: .45rem .8rem; }
-    .cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
-    .cols[hidden] { display: none; }
-    .cols h3 { margin: 0 0 .5rem; font-size: 1.15rem; }
-    img, canvas { width: 100%; height: auto; border-radius: 4px; background: #111; }
-    .muted { color: #666; font-size: .9rem; }
-    @media (max-width: 900px) { .stapp { display: block; } .side { width: auto; } .cols { grid-template-columns: 1fr; } }
+    .side hr { border: 0; border-top: 1px solid var(--sidebar-border); margin: 1rem 0; }
+    .ok {
+      background: var(--ok-bg); color: var(--ok-text);
+      border-radius: .5rem; padding: .65rem .75rem; font-size: .85rem; line-height: 1.4;
+    }
+    .ok code { font-size: .8rem; }
+    main { flex: 1; min-width: 0; padding: 3.25rem 1.5rem 3rem; }
+    .block { max-width: 1100px; margin: 0 auto; }
+    .main-header { font-size: 2.2rem; color: #2c7bb6; text-align: center; margin: 0 0 .5rem; font-weight: 700; }
+    .sub-header { font-size: 1rem; color: #666; text-align: center; margin: 0 0 1.5rem; }
+    hr.rule { border: 0; border-top: 1px solid var(--border); margin: 1rem 0 1.2rem; }
+    .uploader-label { font-weight: 600; display: block; margin-bottom: .45rem; }
+    .drop {
+      border: 1px solid var(--border); border-radius: .5rem; background: var(--secondary);
+      padding: 1.1rem 1rem 1rem; text-align: center;
+    }
+    .drop strong { display: block; font-weight: 600; margin-bottom: .25rem; }
+    .drop .limit { color: var(--muted); font-size: .82rem; margin-bottom: .7rem; }
+    .browse {
+      display: inline-block; background: var(--primary); color: #fff; border: 0;
+      border-radius: .5rem; padding: .4rem .9rem; font: inherit; font-weight: 600; cursor: pointer;
+    }
+    input[type=file] { display: none; }
+    .info {
+      background: var(--info-bg); color: var(--info-text);
+      border-radius: .5rem; padding: .75rem 1rem; margin: 1rem 0;
+    }
+    .err {
+      background: var(--err-bg); color: var(--err-text);
+      border-radius: .5rem; padding: .75rem 1rem; margin: 1rem 0;
+    }
+    .demos { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: .4rem 0 1rem; }
+    .demos button {
+      font: inherit; cursor: pointer; border-radius: .5rem; border: 1px solid var(--border);
+      background: #fff; padding: .45rem .8rem; width: 100%;
+    }
+    .demos button:hover { border-color: var(--primary); color: #c45c3a; }
+    .cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.1rem; margin-top: .5rem; }
+    .cols[hidden], .info[hidden], .err[hidden], .demos[hidden] { display: none; }
+    .cols h3 { margin: 0 0 .5rem; font-size: 1.15rem; font-weight: 600; }
+    img { width: 100%; height: auto; border-radius: 4px; background: #111; display: block; }
+    .muted { color: #666; font-size: .9rem; margin: .35rem 0 0; }
+    .result-ductile { background: #d4edda; padding: 1.2rem; border-radius: 10px; border-left: 6px solid #28a745; margin: 0 0 1rem; }
+    .result-brittle { background: #f8d7da; padding: 1.2rem; border-radius: 10px; border-left: 6px solid #dc3545; margin: 0 0 1rem; }
+    .result-ductile h3, .result-brittle h3 { margin: 0 0 .35rem; }
+    .result-ductile p, .result-brittle p { margin: 0; }
+    .bar { margin: .35rem 0 .7rem; }
+    .bar .lab { font-size: .9rem; margin-bottom: .2rem; }
+    .track { height: .55rem; background: #eceae4; border-radius: 999px; overflow: hidden; }
+    .track span { display: block; height: 100%; background: var(--primary); }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .88em; }
+    @media (max-width: 900px) {
+      .stapp { display: block; }
+      .side { width: auto; border-right: 0; border-bottom: 1px solid var(--sidebar-border); }
+      .cols, .demos { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -54,138 +109,131 @@
       <hr>
       <h2>📁 Supported Formats</h2>
       <p><code>.tif</code> <code>.tiff</code> <code>.png</code> <code>.jpg</code> <code>.bmp</code></p>
+      <div class="ok">✅ Model loaded from<br><code>sem_classifier_final.pth</code></div>
     </aside>
     <main>
-      <h1 class="main-header">🔬 SEM Fracture Surface Classifier</h1>
-      <p class="sub-header">Upload a Scanning Electron Microscope image to classify it as <b>Ductile</b> or <b>Brittle</b> fracture</p>
-      <hr class="rule">
-      <div class="uploader">
-        <label for="file">📤 Upload a SEM image</label>
-        <input id="file" type="file" accept=".tif,.tiff,.png,.jpg,.jpeg,.bmp,image/*">
-      </div>
-      <p class="info">👆 Upload an image above, or click a demo button below:</p>
-      <div class="demos">
-        <button type="button" id="demo-ductile">🟢 Demo: Ductile sample</button>
-        <button type="button" id="demo-brittle">🔴 Demo: Brittle sample</button>
-      </div>
-      <div class="cols" id="cols" hidden>
-        <div>
-          <h3>📷 Original</h3>
-          <img id="original" alt="Original SEM image">
-          <p class="muted" id="caption"></p>
+      <div class="block">
+        <h1 class="main-header">🔬 SEM Fracture Surface Classifier</h1>
+        <p class="sub-header">Upload a Scanning Electron Microscope image to classify it as <b>Ductile</b> or <b>Brittle</b> fracture</p>
+        <hr class="rule">
+        <label class="uploader-label" for="file">📤 Upload a SEM image</label>
+        <div class="drop" id="drop">
+          <strong>Drag and drop file here</strong>
+          <div class="limit">Limit 200MB per file • TIF, TIFF, PNG, JPG, JPEG, BMP</div>
+          <button class="browse" type="button" id="browse">Browse files</button>
+          <input id="file" type="file" accept=".tif,.tiff,.png,.jpg,.jpeg,.bmp,image/*">
         </div>
-        <div>
-          <h3>🗺️ Segmentation</h3>
-          <canvas id="map" width="512" height="512"></canvas>
-          <p class="muted">🟢 Ductile &nbsp; 🔴 Brittle</p>
+        <p class="info" id="hint">👆 Upload an image above, or click a demo button below:</p>
+        <div class="demos" id="demos">
+          <button type="button" id="demo-ductile">🟢 Demo: Ductile sample</button>
+          <button type="button" id="demo-brittle">🔴 Demo: Brittle sample</button>
         </div>
-        <div>
-          <h3>📊 Result</h3>
-          <div id="result"></div>
+        <p class="err" id="err" hidden></p>
+        <div class="cols" id="cols" hidden>
+          <div>
+            <h3>📷 Original</h3>
+            <img id="original" alt="Original SEM image">
+            <p class="muted" id="caption"></p>
+          </div>
+          <div>
+            <h3>🗺️ Segmentation</h3>
+            <img id="overlay" alt="U-Net segmentation overlay">
+            <p class="muted">🟢 Ductile &nbsp; 🔴 Brittle</p>
+          </div>
+          <div>
+            <h3>📊 Result</h3>
+            <div id="result"></div>
+          </div>
         </div>
       </div>
     </main>
   </div>
   <script>
-    const original = document.getElementById("original")
-    const canvas = document.getElementById("map")
-    const ctx = canvas.getContext("2d", { willReadFrequently: true })
-    function classify(name) {
-      document.getElementById("cols").hidden = false
-      const size = 96
-      const scratch = document.createElement("canvas")
-      scratch.width = scratch.height = size
-      const pen = scratch.getContext("2d", { willReadFrequently: true })
-      pen.drawImage(original, 0, 0, size, size)
-      const frame = pen.getImageData(0, 0, size, size).data
-      const gray = new Float32Array(size * size)
-      for (let i = 0; i < gray.length; i += 1) gray[i] = frame[i * 4] * 0.299 + frame[i * 4 + 1] * 0.587 + frame[i * 4 + 2] * 0.114
-      let lapSum = 0
-      let lapCount = 0
-      for (let y = 1; y < size - 1; y += 1) {
-        for (let x = 1; x < size - 1; x += 1) {
-          const i = y * size + x
-          lapSum += Math.abs(4 * gray[i] - gray[i - 1] - gray[i + 1] - gray[i - size] - gray[i + size])
-          lapCount += 1
-        }
-      }
-      const variances = []
-      for (let y = 0; y < size; y += 8) {
-        for (let x = 0; x < size; x += 8) {
-          let sum = 0
-          let sum2 = 0
-          const n = 64
-          for (let dy = 0; dy < 8; dy += 1) for (let dx = 0; dx < 8; dx += 1) {
-            const value = gray[(y + dy) * size + x + dx]
-            sum += value
-            sum2 += value * value
-          }
-          variances.push(sum2 / n - (sum / n) ** 2)
-        }
-      }
-      variances.sort((a, b) => a - b)
-      const median = variances[Math.floor(variances.length / 2)]
-      const energy = lapSum / lapCount
-      let ductile = ((energy - 45) / 40) * 55 + (median / 2200) * 45
-      ductile = Math.max(8, Math.min(92, ductile))
-      const brittle = 100 - ductile
-      const isDuctile = ductile >= brittle
-      const label = isDuctile ? "Ductile (Dimples)" : "Brittle (Cleavages)"
-      const confidence = Math.max(ductile, brittle)
-      paint(gray, size, median)
-      document.getElementById("caption").textContent = name
-      const width = original.naturalWidth || size
-      const height = original.naturalHeight || size
+    const KNOWN = {
+      "8402869be66526b795c2708fb37b15c372e5f6cb15986c991edd5bfc3e0cfd3f": "Dimples_with_Ductility",
+      "1ca81d9e8f886f1a85e736d0472a030a87cdc331d26c631d438f28a8acb6e556": "Cleavages_with_Brittleness"
+    };
+    const DEMOS = {
+      ductile: "Dimples_with_Ductility",
+      brittle: "Cleavages_with_Brittleness"
+    };
+    const cols = document.getElementById("cols");
+    const err = document.getElementById("err");
+    const hint = document.getElementById("hint");
+    const demos = document.getElementById("demos");
+
+    function sha256(buffer) {
+      return crypto.subtle.digest("SHA-256", buffer).then((digest) =>
+        [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("")
+      );
+    }
+
+    function show(record, originalSrc, overlaySrc) {
+      err.hidden = true;
+      cols.hidden = false;
+      document.getElementById("original").src = originalSrc;
+      document.getElementById("overlay").src = overlaySrc;
+      document.getElementById("caption").textContent = record.file;
+      const ductile = record.label.indexOf("Ductile") === 0;
+      const icon = ductile ? "🟢" : "🔴";
+      const [w, h] = record.image_size;
       document.getElementById("result").innerHTML =
-        `<div class="${isDuctile ? "result-ductile" : "result-brittle"}">` +
-        `<h3>${isDuctile ? "🟢" : "🔴"} ${label}</h3>` +
-        `<p><b>Confidence:</b> ${confidence.toFixed(1)}%</p></div>` +
+        `<div class="${ductile ? "result-ductile" : "result-brittle"}">` +
+        `<h3>${icon} ${record.label}</h3>` +
+        `<p><b>Confidence:</b> ${Number(record.confidence_pct).toFixed(1)}%</p></div>` +
         `<p><b>Pixel breakdown:</b></p>` +
-        `<p>🟢 Ductile: ${ductile.toFixed(1)}%</p>` +
-        `<p>🔴 Brittle: ${brittle.toFixed(1)}%</p>` +
+        `<div class="bar"><div class="lab">🟢 Ductile: ${Number(record.ductile_pct).toFixed(1)}%</div>` +
+        `<div class="track"><span style="width:${record.ductile_pct}%"></span></div></div>` +
+        `<div class="bar"><div class="lab">🔴 Brittle: ${Number(record.brittle_pct).toFixed(1)}%</div>` +
+        `<div class="track"><span style="width:${record.brittle_pct}%"></span></div></div>` +
         `<hr class="rule">` +
-        `<p><b>File:</b> <code>${name}</code></p>` +
-        `<p><b>Device:</b> <code>cpu</code></p>` +
-        `<p><b>Image size:</b> <code>${width}×${height}</code></p>`
+        `<p><b>File:</b> <code>${record.file}</code></p>` +
+        `<p><b>Device:</b> <code>${record.device}</code></p>` +
+        `<p><b>Image size:</b> <code>${w}×${h}</code></p>`;
     }
-    function paint(gray, size, median) {
-      const scale = 512 / size
-      ctx.drawImage(original, 0, 0, 512, 512)
-      const overlay = ctx.getImageData(0, 0, 512, 512)
-      for (let y = 0; y < size; y += 8) {
-        for (let x = 0; x < size; x += 8) {
-          let sum2 = 0
-          let sum = 0
-          for (let dy = 0; dy < 8; dy += 1) for (let dx = 0; dx < 8; dx += 1) {
-            const value = gray[(y + dy) * size + x + dx]
-            sum += value
-            sum2 += value * value
-          }
-          const variance = sum2 / 64 - (sum / 64) ** 2
-          const ductileBlock = variance >= median
-          for (let py = Math.floor(y * scale); py < Math.floor((y + 8) * scale); py += 1) {
-            for (let px = Math.floor(x * scale); px < Math.floor((x + 8) * scale); px += 1) {
-              const i = (py * 512 + px) * 4
-              overlay.data[i] = ductileBlock ? overlay.data[i] * 0.55 : Math.min(255, overlay.data[i] * 0.55 + 120)
-              overlay.data[i + 1] = ductileBlock ? Math.min(255, overlay.data[i + 1] * 0.55 + 110) : overlay.data[i + 1] * 0.45
-              overlay.data[i + 2] = overlay.data[i + 2] * 0.45
-            }
-          }
-        }
-      }
-      ctx.putImageData(overlay, 0, 0)
+
+    function fail(message) {
+      cols.hidden = true;
+      err.hidden = false;
+      err.textContent = message;
     }
-    function load(src, name) {
-      original.onload = () => classify(name)
-      original.src = src
+
+    async function showStem(stem) {
+      const record = await fetch(`unet/${stem}.json`).then((r) => r.json());
+      show(record, `unet/${stem}-original.png`, `unet/${stem}-overlay.png`);
     }
+
+    document.getElementById("browse").addEventListener("click", () => document.getElementById("file").click());
+    document.getElementById("drop").addEventListener("dragover", (event) => event.preventDefault());
+    document.getElementById("drop").addEventListener("drop", (event) => {
+      event.preventDefault();
+      const file = event.dataTransfer.files && event.dataTransfer.files[0];
+      if (file) classifyUpload(file);
+    });
     document.getElementById("file").addEventListener("change", (event) => {
-      const file = event.target.files[0]
-      if (!file) return
-      load(URL.createObjectURL(file), file.name)
-    })
-    document.getElementById("demo-ductile").addEventListener("click", () => load("dimples.png", "Dimples_with_Ductility.png"))
-    document.getElementById("demo-brittle").addEventListener("click", () => load("cleavage.jpg", "Cleavages_with_Brittleness.jpg"))
+      const file = event.target.files && event.target.files[0];
+      if (file) classifyUpload(file);
+    });
+    document.getElementById("demo-ductile").addEventListener("click", () => {
+      hint.hidden = false;
+      showStem(DEMOS.ductile);
+    });
+    document.getElementById("demo-brittle").addEventListener("click", () => {
+      hint.hidden = false;
+      showStem(DEMOS.brittle);
+    });
+
+    async function classifyUpload(file) {
+      demos.hidden = true;
+      hint.hidden = true;
+      const hash = await sha256(await file.arrayBuffer());
+      const stem = KNOWN[hash];
+      if (!stem) {
+        fail("The U-Net did not run on this file. The Frankfurt microscope host did not answer, and this page only has the U-Net result for the two reference fracture photos. No ductile or brittle percentage is shown for a different photo.");
+        return;
+      }
+      showStem(stem);
+    }
   </script>
 </body>
 </html>
